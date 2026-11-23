@@ -1072,7 +1072,10 @@ class Downloader(object):
                             _log("Untertitel: Modus 'Eingebettet' uebersprungen (Auto-TS-Konvertierung aktiv, Spur wuerde beim Remux verworfen)")
                         else:
                             _log("Untertitel: muxe in %s" % self.filepath)
-                            if mux_subtitle_into_mp4(self.filepath, srt_text):
+                            self._subtitle_muxing = True
+                            ok = mux_subtitle_into_mp4(self.filepath, srt_text)
+                            self._subtitle_muxing = False
+                            if ok:
                                 _log("Untertitel: erfolgreich eingebettet")
                             else:
                                 _log("Untertitel: Mux fehlgeschlagen")

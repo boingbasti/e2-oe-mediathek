@@ -204,12 +204,15 @@ class OeMediathekDownloadManagerScreen(Screen):
 
                 # Fortschritt aus dem Downloader lesen (thread-safe: nur lesen)
                 try:
-                    converting = getattr(active, "_converting", False)
-                    muxing     = getattr(active, "_muxing", False)
+                    converting      = getattr(active, "_converting", False)
+                    muxing          = getattr(active, "_muxing", False)
+                    subtitle_muxing = getattr(active, "_subtitle_muxing", False)
                     if converting:
                         self["progress_label"].setText(_b("Konvertiere zu TS ..."))
                     elif muxing:
                         self["progress_label"].setText(_b("Verbinde Video & Audio ..."))
+                    elif subtitle_muxing:
+                        self["progress_label"].setText(_b("Untertitel werden eingebettet ..."))
                     else:
                         dl_bytes   = active._downloaded if hasattr(active, "_downloaded") else 0
                         total      = active._total      if hasattr(active, "_total")      else 0
