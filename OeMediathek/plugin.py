@@ -87,7 +87,7 @@ from mediathek import (
     resolve_uhd_url_via_document_api,
 )
 from player import play_stream_async, black_background_ref, _self_heal_all_serviceapp_backups, lcd_menu_summary_class
-from downloader import Downloader, get_save_dir, set_save_dir, get_content_length, format_size, get_auto_convert, set_auto_convert, convert_mp4_to_ts, get_tile_wrap_lr, set_tile_wrap_lr, get_serviceapp_autoconfigure, set_serviceapp_autoconfigure, get_debug_logging, set_debug_logging, get_force_exteplayer, set_force_exteplayer, get_download_quality, set_download_quality, get_download_quality_label, get_stream_quality, set_stream_quality, get_stream_quality_label, get_download_extra_info, set_download_extra_info, get_download_extra_info_label, get_live_tv_background, set_live_tv_background, get_download_subfolder, set_download_subfolder, get_lcd_icon_mode, set_lcd_icon_mode, get_lcd_icon_mode_label
+from downloader import Downloader, get_save_dir, set_save_dir, get_content_length, format_size, get_auto_convert, set_auto_convert, convert_mp4_to_ts, get_tile_wrap_lr, set_tile_wrap_lr, get_serviceapp_autoconfigure, set_serviceapp_autoconfigure, get_debug_logging, set_debug_logging, get_force_exteplayer, set_force_exteplayer, get_download_quality, set_download_quality, get_download_quality_label, get_stream_quality, set_stream_quality, get_stream_quality_label, get_download_extra_info, set_download_extra_info, get_download_extra_info_label, get_live_tv_background, set_live_tv_background, get_download_subfolder, set_download_subfolder, get_lcd_icon_mode, set_lcd_icon_mode, get_lcd_icon_mode_label, get_subtitle_mode, set_subtitle_mode, get_subtitle_mode_label
 from download_manager import OeMediathekDownloadManagerScreen
 from Screens.MessageBox import MessageBox as _MessageBox  # für Download-Notification
 
@@ -1390,6 +1390,7 @@ def _queue_next():
             description=item.get("description"),
             duration=item.get("duration"),
             target_dir=item.get("target_dir"),
+            subtitle_url=item.get("subtitle_url"),
             on_done=_bg_download_done,
             on_error=lambda msg: _queue_error(msg),
         )
@@ -1473,7 +1474,7 @@ def _oem_queue_size_probe(item):
     t.start()
 
 
-def _enqueue_download(title, url, topic, description, duration, target_dir=None):
+def _enqueue_download(title, url, topic, description, duration, target_dir=None, subtitle_url=None):
     """Reiht einen Download ein und startet ihn sofort, falls gerade nichts
     laeuft. Gibt "queued", "started" oder "duplicate" zurueck."""
     global _active_downloader, _download_queue
@@ -1486,6 +1487,7 @@ def _enqueue_download(title, url, topic, description, duration, target_dir=None)
         "description": description,
         "duration":    duration,
         "target_dir":  target_dir,
+        "subtitle_url": subtitle_url,
         "_oem_size":       0,
         "_oem_size_ready": False,
     }
@@ -4822,14 +4824,15 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                 dl_topic = item.get("group") or self.cur_group_name if self.cur_group_name.startswith(b">> Direkte Treffer") else self.cur_group_name
                 _title   = _download_title(item["title"], item.get("season"), item.get("episode"))
                 _web = item.get("url_website", b"")
-                def _enqueue_uhd(_u=base, _tl=_title, _dt=dl_topic, _d=desc, _dr=dur, _w=_web, _cb=callback, _td=target_dir):
+                _sub = item.get("url_subtitle", b"")
+                def _enqueue_uhd(_u=base, _tl=_title, _dt=dl_topic, _d=desc, _dr=dur, _w=_web, _su=_sub, _cb=callback, _td=target_dir):
                     from twisted.internet import reactor
                     try:
                         final = (resolve_uhd_url_via_document_api(_w) if _w else None) or resolve_uhd_url(_u)
                     except Exception:
                         final = _u
                     def _do():
-                        state = _enqueue_download(_tl, final, _dt, _d, _dr, target_dir=_td)
+                        state = _enqueue_download(_tl, final, _dt, _d, _dr, target_dir=_td, subtitle_url=_su)
                         _cb(state)
                     reactor.callFromThread(_do)
                 t = threading.Thread(target=_enqueue_uhd)
@@ -4845,8 +4848,9 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             desc = item.get("description", b"")
             dur  = item.get("duration", b"")
             dl_topic = item.get("group") or self.cur_group_name if self.cur_group_name.startswith(b">> Direkte Treffer") else self.cur_group_name
+            sub_url = item.get("url_subtitle", b"")
 
-            state = _enqueue_download(_download_title(item["title"], item.get("season"), item.get("episode")), url, dl_topic, desc, dur, target_dir=target_dir)
+            state = _enqueue_download(_download_title(item["title"], item.get("season"), item.get("episode")), url, dl_topic, desc, dur, target_dir=target_dir, subtitle_url=sub_url)
             callback(state)
         except Exception:
             _log("_enqueue_single_episode Fehler: " + _fmt_exc())
@@ -6553,6 +6557,8 @@ class OeMediathekSettingsScreen(_LcdIconSummaryMixin, Screen):
          "Mediathek-Episoden \xc3\xbcber exteplayer3 statt den internen Player abspielen."),
         ("Icon auf Frontdisplay:",         12, get_lcd_icon_mode_label,
          "Aus, Immer (auch bei Wiedergabe) oder Nur im Plugin-Men\xc3\xbc (nicht bei Wiedergabe)."),
+        ("Untertitel bei Downloads:",       13, get_subtitle_mode_label,
+         "Eingebettet (nur MP4) oder als separate .srt-Datei speichern, falls die Mediathek Untertitel mitliefert."),
         ("Reihenfolge zur\xc3\xbccksetzen", 2, None,
          "Sortierreihenfolge der Kacheln im Hauptmen\xc3\xbc auf Standard zur\xc3\xbccksetzen."),
     ]
@@ -6691,6 +6697,8 @@ class OeMediathekSettingsScreen(_LcdIconSummaryMixin, Screen):
             self._toggle_download_subfolder()
         elif action_id == 12:
             self._select_lcd_icon_mode()
+        elif action_id == 13:
+            self._select_subtitle_mode()
         elif action_id == 2:
             self._reset_order()
 
@@ -6814,6 +6822,24 @@ class OeMediathekSettingsScreen(_LcdIconSummaryMixin, Screen):
     def _lcd_icon_mode_chosen(self, value):
         if value is not None:
             set_lcd_icon_mode(value)
+        self._refresh()
+
+    def _select_subtitle_mode(self):
+        choices = [
+            (_b("Aus"), "off"),
+            (_b("Eingebettet (nur MP4)"), "embed"),
+            (_b("Separate Datei (.srt)"), "sidecar"),
+        ]
+        self.session.openWithCallback(
+            self._subtitle_mode_chosen,
+            OeMediathekPickerScreen,
+            title="Untertitel bei Downloads:",
+            choices=choices,
+        )
+
+    def _subtitle_mode_chosen(self, value):
+        if value is not None:
+            set_subtitle_mode(value)
         self._refresh()
 
     def _reset_order(self):

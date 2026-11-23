@@ -207,6 +207,22 @@ def set_download_subfolder(enabled):
     s["download_subfolder"] = bool(enabled)
     save_settings(s)
 
+def get_subtitle_mode():
+    return load_settings().get("subtitle_mode", "off")
+
+def set_subtitle_mode(mode):
+    s = load_settings()
+    s["subtitle_mode"] = mode
+    save_settings(s)
+
+def get_subtitle_mode_label():
+    # Kurz halten (wie bei get_lcd_icon_mode_label) - die Status-Spalte in
+    # OeMediathekSettingsScreen ist schmal (120px FHD / 80px HD) und bricht
+    # laengere Texte zweizeilig um. Die ausfuehrliche Bezeichnung steht
+    # stattdessen im Auswahl-Screen selbst (siehe _select_subtitle_mode()).
+    v = get_subtitle_mode()
+    return {"off": "Aus", "embed": "MP4", "sidecar": ".srt"}.get(v, "Aus")
+
 def write_info_txt(filepath, title, description=None, duration=None, topic=None):
     """Schreibt eine .txt Datei mit Sendungsinfos neben die Download-Datei."""
     try:
@@ -272,6 +288,166 @@ def write_meta(filepath, title, description=None, duration=None):
             f.write(u"\n".join(lines).encode("utf-8"))
     except Exception:
         pass
+
+
+def _ttml_to_srt(xml_text):
+    """Konvertiert TTML/EBU-TT-XML (ARD/ZDF) in SRT-Text, oder None falls
+    keine verwertbaren Untertitel-Bloecke gefunden wurden. Manche Produktionen
+    (z.B. ARD/Degeto-Tatort) liefern Zeitstempel ab 10:00:00.000 statt
+    00:00:00.000 trotz ttp:timeBase="media" - das wird pro Datei automatisch
+    erkannt (erster Zeitstempel >= 9h) statt pauschal angenommen."""
+    def _parse_ts(ts):
+        m = re.match(r"(\d+):(\d\d):(\d\d)[.,](\d+)", ts)
+        if not m:
+            return 0
+        h, mi, s, frac = m.groups()
+        frac = (frac + "000")[:3]
+        return int(h) * 3600000 + int(mi) * 60000 + int(s) * 1000 + int(frac)
+
+    def _fmt_ts(ms):
+        if ms < 0:
+            ms = 0
+        h, rem = divmod(ms, 3600000)
+        mi, rem = divmod(rem, 60000)
+        s, ms = divmod(rem, 1000)
+        return "%02d:%02d:%02d,%03d" % (h, mi, s, ms)
+
+    blocks = re.findall(r'<(?:\w+:)?p\b([^>]*)>(.*?)</(?:\w+:)?p>', xml_text, re.DOTALL | re.IGNORECASE)
+    entries = []
+    for attrs, body in blocks:
+        bm = re.search(r'begin="([^"]+)"', attrs)
+        em = re.search(r'end="([^"]+)"', attrs)
+        if not bm or not em:
+            continue
+        begin = _parse_ts(bm.group(1))
+        end = _parse_ts(em.group(1))
+        text = re.sub(r'<[^>]+>', '', body)
+        text = re.sub(r'\s*\n\s*', '\n', text).strip()
+        text = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", '"').replace("&apos;", "'")
+        if text:
+            entries.append((begin, end, text))
+
+    if not entries:
+        return None
+
+    offset = 36000000 if entries[0][0] >= 32400000 else 0
+
+    lines = []
+    for i, (begin, end, text) in enumerate(entries, 1):
+        lines.append(str(i))
+        lines.append("%s --> %s" % (_fmt_ts(begin - offset), _fmt_ts(end - offset)))
+        lines.append(text)
+        lines.append("")
+    return "\n".join(lines)
+
+
+def _vtt_to_srt(vtt_text):
+    """Konvertiert WebVTT-Text (z.B. Arte) in SRT-Text, oder None falls keine
+    verwertbaren Cues gefunden wurden."""
+    lines = vtt_text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    cue_re = re.compile(r'(\d{1,2}:)?(\d{2}):(\d{2})[.,](\d{3})\s*-->\s*(\d{1,2}:)?(\d{2}):(\d{2})[.,](\d{3})')
+
+    def _to_ms(h, m, s, ms):
+        h = int(h) if h else 0
+        return h * 3600000 + int(m) * 60000 + int(s) * 1000 + int(ms)
+
+    def _fmt_ts(ms):
+        if ms < 0:
+            ms = 0
+        h, rem = divmod(ms, 3600000)
+        mi, rem = divmod(rem, 60000)
+        s, ms = divmod(rem, 1000)
+        return "%02d:%02d:%02d,%03d" % (h, mi, s, ms)
+
+    entries = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        m = cue_re.search(lines[i])
+        if m:
+            h1, m1, s1, ms1, h2, m2, s2, ms2 = m.groups()
+            begin = _to_ms((h1 or "0").rstrip(":"), m1, s1, ms1)
+            end   = _to_ms((h2 or "0").rstrip(":"), m2, s2, ms2)
+            i += 1
+            text_lines = []
+            while i < n and lines[i].strip():
+                text_lines.append(re.sub(r'<[^>]+>', '', lines[i]))
+                i += 1
+            text = "\n".join(text_lines).strip()
+            if text:
+                entries.append((begin, end, text))
+        else:
+            i += 1
+
+    if not entries:
+        return None
+
+    out = []
+    for idx, (begin, end, text) in enumerate(entries, 1):
+        out.append(str(idx))
+        out.append("%s --> %s" % (_fmt_ts(begin), _fmt_ts(end)))
+        out.append(text)
+        out.append("")
+    return "\n".join(out)
+
+
+def _fetch_subtitle_srt(url):
+    """Laedt url_subtitle (TTML/EBU-TT oder WebVTT) und gibt den Inhalt als
+    SRT-Text zurueck, oder None bei jedem Fehler bzw. leerem Ergebnis."""
+    try:
+        req = Request(url)
+        req.add_header("User-Agent", _ORF_USER_AGENT)
+        handlers = [KeepHeadersRedirectHandler()]
+        if _ssl_context:
+            handlers.append(HTTPSHandler(context=_ssl_context))
+        raw = build_opener(*handlers).open(req, timeout=15).read().decode("utf-8", "replace")
+    except Exception as e:
+        _log("_fetch_subtitle_srt Download-Fehler: " + str(e))
+        return None
+    try:
+        if "WEBVTT" in raw[:20].upper():
+            return _vtt_to_srt(raw)
+        return _ttml_to_srt(raw)
+    except Exception as e:
+        _log("_fetch_subtitle_srt Konvertierungs-Fehler: " + str(e))
+        return None
+
+
+def mux_subtitle_into_mp4(mp4_path, srt_text):
+    """Muxt srt_text per ffmpeg -c copy verlustfrei als mov_text-Spur in
+    mp4_path hinein (Ersetzung in-place ueber eine temporaere Datei). Gibt
+    True bei Erfolg zurueck, False bei jedem Fehler (mp4_path bleibt dann
+    unveraendert)."""
+    srt_path = mp4_path + ".tmp.srt"
+    tmp_path = mp4_path + ".tmp.mux.mp4"
+    try:
+        with open(srt_path, "wb") as f:
+            f.write(srt_text.encode("utf-8"))
+        cmd = ["ffmpeg", "-y", "-i", mp4_path, "-i", srt_path,
+               "-map", "0:v", "-map", "0:a", "-map", "1",
+               "-c:v", "copy", "-c:a", "copy", "-c:s", "mov_text",
+               "-disposition:s:0", "default", "-metadata:s:s:0", "language=ger",
+               tmp_path]
+        proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        _out, _err = proc.communicate()
+        if proc.returncode != 0 or not os.path.exists(tmp_path):
+            raise Exception("ffmpeg Mux fehlgeschlagen (Code %d)" % proc.returncode)
+        os.remove(mp4_path)
+        os.rename(tmp_path, mp4_path)
+        return True
+    except Exception as e:
+        _log("mux_subtitle_into_mp4 Fehler: " + str(e))
+        try:
+            if os.path.exists(tmp_path):
+                os.remove(tmp_path)
+        except Exception:
+            pass
+        return False
+    finally:
+        try:
+            os.remove(srt_path)
+        except Exception:
+            pass
 
 
 def convert_mp4_to_ts(mp4_path, on_done=None, on_error=None):
@@ -468,7 +644,7 @@ class _KeepAliveFetcher(object):
 class Downloader(object):
     CHUNK_SIZE = 256 * 1024
 
-    def __init__(self, url, title, topic=None, description=None, duration=None, target_dir=None, on_progress=None, on_done=None, on_error=None):
+    def __init__(self, url, title, topic=None, description=None, duration=None, target_dir=None, on_progress=None, on_done=None, on_error=None, subtitle_url=None):
         # ORF _episodes: Q-Varianten gesperrt, QXA funktioniert
         if "apasfiis.sf.apa.at" in url and "_episodes" in url:
             url = re.sub(r'_Q[^./]+\.mp4', '_QXA.mp4', url)
@@ -477,6 +653,7 @@ class Downloader(object):
         self.description = description
         self.duration    = duration
         self.topic       = topic
+        self.subtitle_url = subtitle_url
         self.on_progress = on_progress
         self.on_done     = on_done
         self.on_error    = on_error
@@ -885,6 +1062,28 @@ class Downloader(object):
                     write_info_txt(self.filepath, self.title, self.description, self.duration, self.topic)
                 if extra_info in ("meta", "both"):
                     write_meta(self.filepath, self.title, self.description, self.duration)
+                if self.subtitle_url and get_subtitle_mode() != "off":
+                    mode = get_subtitle_mode()
+                    srt_text = _fetch_subtitle_srt(self.subtitle_url)
+                    if not srt_text:
+                        _log("Untertitel: kein verwertbares Ergebnis von %s" % self.subtitle_url)
+                    elif mode == "embed":
+                        if get_auto_convert():
+                            _log("Untertitel: Modus 'Eingebettet' uebersprungen (Auto-TS-Konvertierung aktiv, Spur wuerde beim Remux verworfen)")
+                        else:
+                            _log("Untertitel: muxe in %s" % self.filepath)
+                            if mux_subtitle_into_mp4(self.filepath, srt_text):
+                                _log("Untertitel: erfolgreich eingebettet")
+                            else:
+                                _log("Untertitel: Mux fehlgeschlagen")
+                    elif mode == "sidecar":
+                        try:
+                            srt_path = os.path.splitext(self.filepath)[0] + ".srt"
+                            with open(srt_path, "wb") as f:
+                                f.write(srt_text.encode("utf-8"))
+                            _log("Untertitel: separate Datei geschrieben: %s" % srt_path)
+                        except Exception as e:
+                            _log("Untertitel: Schreiben der .srt fehlgeschlagen: " + str(e))
                 _log("Fertig: %s" % self.title)
                 if self.on_done:
                     self.on_done(self.filepath)
