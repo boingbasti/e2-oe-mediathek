@@ -450,6 +450,20 @@ def mux_subtitle_into_mp4(mp4_path, srt_text):
             pass
 
 
+def _write_sidecar_srt(mp4_path, srt_text):
+    """Schreibt srt_text als .srt neben mp4_path (gleicher Dateistamm).
+    Gibt True bei Erfolg zurueck, False bei jedem Fehler."""
+    try:
+        srt_path = os.path.splitext(mp4_path)[0] + ".srt"
+        with open(srt_path, "wb") as f:
+            f.write(srt_text.encode("utf-8"))
+        _log("Untertitel: separate Datei geschrieben: %s" % srt_path)
+        return True
+    except Exception as e:
+        _log("Untertitel: Schreiben der .srt fehlgeschlagen: " + str(e))
+        return False
+
+
 def convert_mp4_to_ts(mp4_path, on_done=None, on_error=None):
     """Konvertiert mp4_path verlustfrei zu .ts (ffmpeg -c copy) in einem Background-Thread."""
     def _run():
@@ -1078,15 +1092,10 @@ class Downloader(object):
                             if ok:
                                 _log("Untertitel: erfolgreich eingebettet")
                             else:
-                                _log("Untertitel: Mux fehlgeschlagen")
+                                _log("Untertitel: Mux fehlgeschlagen, schreibe .srt als Ersatz")
+                                _write_sidecar_srt(self.filepath, srt_text)
                     elif mode == "sidecar":
-                        try:
-                            srt_path = os.path.splitext(self.filepath)[0] + ".srt"
-                            with open(srt_path, "wb") as f:
-                                f.write(srt_text.encode("utf-8"))
-                            _log("Untertitel: separate Datei geschrieben: %s" % srt_path)
-                        except Exception as e:
-                            _log("Untertitel: Schreiben der .srt fehlgeschlagen: " + str(e))
+                        _write_sidecar_srt(self.filepath, srt_text)
                 _log("Fertig: %s" % self.title)
                 if self.on_done:
                     self.on_done(self.filepath)
