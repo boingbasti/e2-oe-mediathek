@@ -1083,7 +1083,8 @@ class Downloader(object):
                         _log("Untertitel: kein verwertbares Ergebnis von %s" % self.subtitle_url)
                     elif mode == "embed":
                         if get_auto_convert():
-                            _log("Untertitel: Modus 'Eingebettet' uebersprungen (Auto-TS-Konvertierung aktiv, Spur wuerde beim Remux verworfen)")
+                            _log("Untertitel: Mux uebersprungen (Auto-TS-Konvertierung aktiv, Spur wuerde beim Remux verworfen), schreibe .srt als Ersatz")
+                            _write_sidecar_srt(self.filepath, srt_text)
                         else:
                             _log("Untertitel: muxe in %s" % self.filepath)
                             self._subtitle_muxing = True
