@@ -354,6 +354,24 @@ _FILEPATH_NEW = '''        candidate = os.path.join(save_dir, filename)
             candidate = os.path.join(save_dir, u"%s_%d%s" % (base, counter, ext))
             counter += 1'''
 
+# Downloader._download_cmaf()/_switch_filepath_ext() bauen fp/vid_tmp/aud_tmp/
+# out_path bewusst als bytes (konsistent mit dem obigen _FILEPATH_NEW-Fix fuer
+# Python 2, siehe dort). Unter Python 3 ist self.filepath nach dem Fix oben
+# aber bereits str - die gleiche .encode("utf-8")-Logik wuerde filepath dort
+# zurueck zu bytes machen und bei der naechsten Verwendung (z.B. endswith(
+# ".mp4") an str-Literalen, write_meta/write_info_txt) wieder "argument must
+# be str, not bytes" ausloesen. Live-Symptom unter Python 3 (py3_build):
+# TypeError in _switch_filepath_ext() beim ersten Arte-Download mit Umlaut im
+# Titel.
+_CMAF_FP_OLD = '''        fp = self.filepath if isinstance(self.filepath, bytes) else self.filepath.encode("utf-8")'''
+_CMAF_FP_NEW = '''        fp = self.filepath'''
+
+_SWITCH_EXT_OLD = '''        self.filepath = candidate.encode("utf-8")
+        return self.filepath'''
+
+_SWITCH_EXT_NEW = '''        self.filepath = candidate
+        return self.filepath'''
+
 # _inject_direct_hits() baut das "Direkte Treffer"-Gruppenlabel bewusst per
 # .encode("utf-8") als bytes (fuer Python 2 korrekt, konsistent mit anderen
 # Gruppennamen aus _build_groups()/mediathek.py, die dort ebenfalls bytes
@@ -596,6 +614,8 @@ def main():
     _patch(os.path.join(DST, "player.py"), _BLACK_BG_OLD, _BLACK_BG_NEW)
     _patch(os.path.join(DST, "player.py"), _HTTP_SERVER_OLD, _HTTP_SERVER_NEW)
     _patch(os.path.join(DST, "downloader.py"), _FILEPATH_OLD, _FILEPATH_NEW)
+    _patch(os.path.join(DST, "downloader.py"), _CMAF_FP_OLD, _CMAF_FP_NEW)
+    _patch(os.path.join(DST, "downloader.py"), _SWITCH_EXT_OLD, _SWITCH_EXT_NEW)
     _patch(os.path.join(DST, "plugin.py"), _DIRECT_HITS_OLD, _DIRECT_HITS_NEW)
     _patch(os.path.join(DST, "plugin.py"), _ALPHA_FETCH_OLD, _ALPHA_FETCH_NEW)
     _patch(os.path.join(DST, "plugin.py"), _AZ_SORT_FETCH_OLD, _AZ_SORT_FETCH_NEW)

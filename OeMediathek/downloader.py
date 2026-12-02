@@ -1075,7 +1075,11 @@ class Downloader(object):
         ffmpeg -c copy. Zielcontainer ist .mp4 wenn nicht zusaetzlich zu TS
         konvertiert wird (dann sind eingebettete Untertitel moeglich),
         sonst wird direkt als .ts gemuxt."""
-        fp = self.filepath.decode("utf-8", "replace") if isinstance(self.filepath, bytes) else self.filepath
+        # self.filepath als bytes halten (wie ueberall sonst im Konstruktor),
+        # nicht als unicode - sonst crasht open()/subprocess.Popen() bei
+        # Titeln mit Umlauten auf Boxen mit ASCII-Dateisystem-Encoding
+        # (sys.getfilesystemencoding() == 'ANSI_X3.4-1968'), live bestaetigt.
+        fp = self.filepath if isinstance(self.filepath, bytes) else self.filepath.encode("utf-8")
         vid_tmp = fp + ".vid.tmp"
         aud_tmp = (fp + ".aud.tmp") if audio else None
         self._total = video.get("total_bytes", 0) + (audio.get("total_bytes", 0) if audio else 0)
@@ -1235,7 +1239,8 @@ class Downloader(object):
         """Stellt self.filepath (von _make_filename zunaechst immer auf .ts
         gesetzt, siehe dort) auf eine andere Endung um, inkl. derselben
         _1/_2-Kollisionspruefung wie im Konstruktor. Gibt den neuen Pfad als
-        str zurueck (fuer die direkte Verwendung im ffmpeg-Aufruf)."""
+        bytes zurueck (konsistent mit self.filepath/fp, siehe _download_cmaf
+        - fuer die direkte Verwendung in open()/subprocess.Popen())."""
         cur = self.filepath.decode("utf-8", "replace") if isinstance(self.filepath, bytes) else self.filepath
         base = os.path.splitext(cur)[0]
         candidate = base + new_ext
@@ -1244,7 +1249,7 @@ class Downloader(object):
             candidate = u"%s_%d%s" % (base, counter, new_ext)
             counter += 1
         self.filepath = candidate.encode("utf-8")
-        return candidate
+        return self.filepath
 
     def _run(self):
         try:

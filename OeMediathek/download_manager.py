@@ -193,7 +193,8 @@ class OeMediathekDownloadManagerScreen(Screen):
                 suffix = ("  |  " + message) if message else ""
                 failed_count = status.get("failed_count", 0)
                 if failed_count:
-                    suffix += "  |  %d fehlgeschlagen" % failed_count
+                    last_error = status.get("last_error", "")
+                    suffix += "  |  %d fehlgeschlagen%s" % (failed_count, (": " + last_error) if last_error else "")
                 self["queue_head"].setText(_b("Warteschlange:  |  %s%s" % (queue_summary, suffix)))
                 self["hint_yellow"].setText(_b(""))
 
