@@ -1047,6 +1047,36 @@ def _inject_direct_hits(groups, search_term):
     return [(label, direct)] + list(groups)
 
 
+def _format_duration_sec(sec):
+    """Formatiert eine Laufzeit in Sekunden konsistent zu mediathek.py
+    ('44 Min.' bzw. '1:29 Std.'). Gibt '' bei unbekannter/0-Laufzeit zurueck."""
+    if not sec or sec <= 0:
+        return ""
+    m = int(sec) // 60
+    h, m = divmod(m, 60)
+    if h > 0:
+        return "%d:%02d Std." % (h, m)
+    return "%d Min." % m
+
+
+def _format_group_duration(gitems):
+    """Liefert fuer eine Gruppe die Laufzeit bzw. min-max-Spanne aller
+    geladenen Episoden mit bekannter Laufzeit (z.B. '44 Min.', '42-45 Min.',
+    '15 Min. - 1:30 Std.'), oder '' falls keine Laufzeiten vorliegen
+    (z.B. A-Z/ABC/Favoriten-Platzhalter)."""
+    durs = [it.get("duration_sec", 0) for it in gitems if it.get("duration_sec", 0) > 0]
+    if not durs:
+        return ""
+    lo, hi = min(durs), max(durs)
+    lo_str = _format_duration_sec(lo)
+    hi_str = _format_duration_sec(hi)
+    if lo_str == hi_str:
+        return lo_str
+    if hi < 3600:
+        return "%d\xe2\x80\x93%d Min." % (lo // 60, hi // 60)
+    return "%s \xe2\x80\x93 %s" % (lo_str, hi_str)
+
+
 def _build_groups(items, sort_mode="timestamp", flat=False):
     groups_dict  = {}
     groups_order = []
@@ -4101,17 +4131,49 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                             gname_str = str(gname)
                         import time as _time
                         _now = _time.time()
-                        past_ts   = [it.get("timestamp", 0) for it in gitems if it.get("timestamp", 0) and it.get("timestamp", 0) <= _now]
-                        future_ts = [it.get("timestamp", 0) for it in gitems if it.get("timestamp", 0) and it.get("timestamp", 0) >  _now]
                         def _fmt_ts(ts):
                             t = _time.localtime(ts)
                             return "%02d.%02d.%02d" % (t.tm_mday, t.tm_mon, t.tm_year % 100)
-                        lines = [gname_str]
-                        if past_ts:
-                            lines.append("Letzter Eintrag: " + _fmt_ts(max(past_ts)))
-                        if future_ts:
-                            lines.append("N\xc3\xa4chster Termin: " + _fmt_ts(min(future_ts)))
-                        self["description_text"].setText(_b("\n".join(lines)))
+                        # Echtes Einzelelement (nicht A-Z/ABC/Favoriten-Platzhalter,
+                        # nicht ">> Direkte Treffer"): Laufzeit+Beschreibung+Datum
+                        # direkt am Unterordner zeigen statt erst nach dem Oeffnen.
+                        single_item = None
+                        if (len(gitems) == 1 and not gname.startswith(b">> Direkte Treffer")
+                                and (gitems[0].get("stream_url_hd") or gitems[0].get("stream_url_sd"))):
+                            single_item = gitems[0]
+                        if single_item is not None:
+                            try:
+                                item_title = single_item["title"].decode("utf-8", "replace") if isinstance(single_item["title"], bytes) else single_item["title"]
+                            except Exception:
+                                item_title = str(single_item.get("title", ""))
+                            full_text = _b(gname_str)
+                            if item_title and item_title.strip().lower() != gname_str.strip().lower():
+                                full_text = full_text + _b("\n") + _b(item_title)
+                            dur = single_item.get("duration", b"")
+                            dur_str = dur.decode("utf-8", "replace") if isinstance(dur, bytes) else dur
+                            if dur_str and dur_str != "Unbekannt":
+                                full_text = full_text + _b("\n\n[") + _b(dur_str) + _b("]")
+                            desc = single_item.get("description") or _b("Keine Beschreibung verfügbar.")
+                            full_text = full_text + _b("\n\n") + _b(desc)
+                            ts = single_item.get("timestamp", 0)
+                            if ts:
+                                t = _time.localtime(ts)
+                                ts_str = "%02d.%02d.%02d %d:%02d" % (t.tm_mday, t.tm_mon, t.tm_year % 100, t.tm_hour, t.tm_min)
+                                ts_label = "Geplant" if ts > _now else "Hinzugef\xc3\xbcgt"
+                                full_text = full_text + _b("\n\n" + ts_label + ": " + ts_str)
+                            self["description_text"].setText(full_text)
+                        else:
+                            past_ts   = [it.get("timestamp", 0) for it in gitems if it.get("timestamp", 0) and it.get("timestamp", 0) <= _now]
+                            future_ts = [it.get("timestamp", 0) for it in gitems if it.get("timestamp", 0) and it.get("timestamp", 0) >  _now]
+                            lines = [_b(gname_str)]
+                            dur_range = _format_group_duration(gitems)
+                            if dur_range:
+                                lines.append(_b("Laufzeit: " + dur_range))
+                            if past_ts:
+                                lines.append(_b("Letzter Eintrag: " + _fmt_ts(max(past_ts))))
+                            if future_ts:
+                                lines.append(_b("N\xc3\xa4chster Termin: " + _fmt_ts(min(future_ts))))
+                            self["description_text"].setText(_b("\n").join(lines))
                     else:
                         self["description_text"].setText(_b(""))
                 else:

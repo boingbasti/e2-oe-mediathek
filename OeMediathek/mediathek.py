@@ -306,6 +306,7 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
             "stream_url_sd": _s(url_sd),
             "description":   _s(desc),
             "duration":      _s(duration_str),
+            "duration_sec":  duration,
             "timestamp":     ts,
             "url_website":   _s(entry.get("url_website") or ""),
             "url_subtitle":  _s(entry.get("url_subtitle") or ""),
