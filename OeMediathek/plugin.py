@@ -4146,9 +4146,16 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                                 _t0 = gitems[0]["title"].decode("utf-8", "replace") if isinstance(gitems[0]["title"], bytes) else gitems[0]["title"]
                             except Exception:
                                 _t0 = ""
-                            _g_cmp = gname_str.split(": ", 1)[1] if (self.source_name == "Alle Mediatheken" and ": " in gname_str) else gname_str
                             _norm = lambda s: s.replace(u"\u2013", u"-").replace(u"\u2014", u"-").strip().lower()
-                            if _t0 and _norm(_t0) == _norm(_g_cmp):
+                            # Gegen beide Varianten vergleichen (voller Gruppenname UND
+                            # ohne vermeintlichen Sender-Praefix) - sonst wuerde ein
+                            # Filmtitel, der selbst einen Doppelpunkt enthaelt (z.B.
+                            # "BACH: Ein Weihnachtswunder" ohne echten Sender-Praefix),
+                            # durch das Abschneiden faelschlich nicht mehr matchen.
+                            _g_cands = [_norm(gname_str)]
+                            if self.source_name in ("Alle Mediatheken", "Meine Favoriten") and ": " in gname_str:
+                                _g_cands.append(_norm(gname_str.split(": ", 1)[1]))
+                            if _t0 and _norm(_t0) in _g_cands:
                                 single_item = gitems[0]
                         if single_item is not None:
                             full_text = _b(gname_str)
