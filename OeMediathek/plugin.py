@@ -4135,20 +4135,23 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                             t = _time.localtime(ts)
                             return "%02d.%02d.%02d" % (t.tm_mday, t.tm_mon, t.tm_year % 100)
                         # Echtes Einzelelement (nicht A-Z/ABC/Favoriten-Platzhalter,
-                        # nicht ">> Direkte Treffer"): Laufzeit+Beschreibung+Datum
-                        # direkt am Unterordner zeigen statt erst nach dem Oeffnen.
+                        # nicht ">> Direkte Treffer", und Titel == Gruppenname damit
+                        # Serien/Reihen mit zufaellig nur 1 Folge im aktuellen Batch
+                        # - z.B. "Zimmer mit Stall" - nicht als Einzelfilm gelten):
+                        # Laufzeit+Beschreibung+Datum direkt am Unterordner zeigen.
                         single_item = None
                         if (len(gitems) == 1 and not gname.startswith(b">> Direkte Treffer")
                                 and (gitems[0].get("stream_url_hd") or gitems[0].get("stream_url_sd"))):
-                            single_item = gitems[0]
-                        if single_item is not None:
                             try:
-                                item_title = single_item["title"].decode("utf-8", "replace") if isinstance(single_item["title"], bytes) else single_item["title"]
+                                _t0 = gitems[0]["title"].decode("utf-8", "replace") if isinstance(gitems[0]["title"], bytes) else gitems[0]["title"]
                             except Exception:
-                                item_title = str(single_item.get("title", ""))
+                                _t0 = ""
+                            _g_cmp = gname_str.split(": ", 1)[1] if (self.source_name == "Alle Mediatheken" and ": " in gname_str) else gname_str
+                            _norm = lambda s: s.replace(u"\u2013", u"-").replace(u"\u2014", u"-").strip().lower()
+                            if _t0 and _norm(_t0) == _norm(_g_cmp):
+                                single_item = gitems[0]
+                        if single_item is not None:
                             full_text = _b(gname_str)
-                            if item_title and item_title.strip().lower() != gname_str.strip().lower():
-                                full_text = full_text + _b("\n") + _b(item_title)
                             dur = single_item.get("duration", b"")
                             dur_str = dur.decode("utf-8", "replace") if isinstance(dur, bytes) else dur
                             if dur_str and dur_str != "Unbekannt":
