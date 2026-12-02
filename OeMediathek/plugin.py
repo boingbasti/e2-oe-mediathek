@@ -5129,12 +5129,13 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                     dl_topic = it.get("group") or self.cur_group_name if self.cur_group_name.startswith(b">> Direkte Treffer") else self.cur_group_name
                     _title   = _download_title(it["title"], it.get("season"), it.get("episode"))
                     _web     = it.get("url_website", b"")
+                    _sub     = it.get("url_subtitle", b"")
                     try:
                         final = (resolve_uhd_url_via_document_api(_web) if _web else None) or resolve_uhd_url(base)
                     except Exception:
                         final = base
-                    def _do(_tl=_title, _f=final, _dt=dl_topic, _d=desc, _dr=dur, _td=target_dir):
-                        st = _enqueue_download(_tl, _f, _dt, _d, _dr, target_dir=_td)
+                    def _do(_tl=_title, _f=final, _dt=dl_topic, _d=desc, _dr=dur, _td=target_dir, _su=_sub):
+                        st = _enqueue_download(_tl, _f, _dt, _d, _dr, target_dir=_td, subtitle_url=_su)
                         _one_done(st)
                     reactor.callFromThread(_do)
             t = threading.Thread(target=_bulk_uhd_worker)

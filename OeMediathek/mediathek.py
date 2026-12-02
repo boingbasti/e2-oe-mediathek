@@ -1059,6 +1059,7 @@ def get_zdf_uhd_static_episodes(topic, search_term=None):
             "quality":       _s(quality),
             "timestamp":     ts,
             "url_website":   _s(entry.get("web_url") or ""),
+            "url_subtitle":  _s(""),
             "season":        entry.get("season"),
             "episode":       entry.get("episode"),
         })
@@ -1110,6 +1111,9 @@ def get_zdf_uhd_static_episodes(topic, search_term=None):
                     dur = mvw.get("duration", b"")
                     if dur:
                         ep["duration"] = dur
+                    sub = mvw.get("url_subtitle", b"")
+                    if sub:
+                        ep["url_subtitle"] = sub
         except Exception:
             pass
 
