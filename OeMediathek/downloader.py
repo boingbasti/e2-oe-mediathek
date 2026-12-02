@@ -652,6 +652,170 @@ class _KeepAliveFetcher(object):
 
 
 # --------------------------------------------------------------------------
+# HLS/CMAF-Manifest-Parsing (Arte u.ae. liefern fMP4 mit Byte-Range-
+# Adressierung statt klassischer .ts-Segmente, siehe Downloader._download_m3u8)
+# --------------------------------------------------------------------------
+
+def _select_hls_variant(master_text, base_url):
+    """Waehlt aus einer HLS-Master-Playlist die passende Video-Variante:
+    H.264 (avc1) wird H.265 (hevc/hev1) vorgezogen (laeuft auf jeder Box,
+    auch aelteren MIPS-Receivern ohne HEVC-Decoder), unter den verbleibenden
+    Varianten respektiert die Auswahl get_download_quality() (720p vs. die
+    jeweils hoechste verfuegbare Aufloesung). Gibt (video_url, audio_url)
+    zurueck - audio_url ist None, wenn die Variante ihr Audio bereits selbst
+    enthaelt (kein separates #EXT-X-MEDIA:TYPE=AUDIO)."""
+    lines = master_text.split("\n")
+    variants = []
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith("#EXT-X-STREAM-INF"):
+            uri = None
+            for j in range(i + 1, len(lines)):
+                cand = lines[j].strip()
+                if cand and not cand.startswith("#"):
+                    uri = cand
+                    break
+            if uri:
+                bw_m     = re.search(r'BANDWIDTH=(\d+)', line)
+                res_m    = re.search(r'RESOLUTION=\d+x(\d+)', line)
+                codecs_m = re.search(r'CODECS="([^"]*)"', line)
+                audio_m  = re.search(r'AUDIO="([^"]*)"', line)
+                variants.append({
+                    "bandwidth":   int(bw_m.group(1)) if bw_m else 0,
+                    "height":      int(res_m.group(1)) if res_m else 0,
+                    "codecs":      (codecs_m.group(1) if codecs_m else "").lower(),
+                    "audio_group": audio_m.group(1) if audio_m else None,
+                    "url":         urljoin(base_url, uri),
+                })
+        i += 1
+    if not variants:
+        return None, None
+
+    avc_variants = [v for v in variants if "avc1" in v["codecs"]]
+    pool = avc_variants if avc_variants else variants
+
+    if get_download_quality() == "720p":
+        pool = [v for v in pool if v["height"] and v["height"] <= 720] or pool
+    best = max(pool, key=lambda v: (v["height"], v["bandwidth"]))
+
+    audio_url = None
+    if best["audio_group"]:
+        default_uri, fallback_uri = None, None
+        for line in lines:
+            line = line.strip()
+            if line.startswith("#EXT-X-MEDIA") and "TYPE=AUDIO" in line:
+                gid_m = re.search(r'GROUP-ID="([^"]*)"', line)
+                if not gid_m or gid_m.group(1) != best["audio_group"]:
+                    continue
+                uri_m = re.search(r'URI="([^"]*)"', line)
+                if not uri_m:
+                    continue
+                if fallback_uri is None:
+                    fallback_uri = uri_m.group(1)
+                if "DEFAULT=YES" in line:
+                    default_uri = uri_m.group(1)
+                    break
+        chosen = default_uri or fallback_uri
+        if chosen:
+            audio_url = urljoin(base_url, chosen)
+
+    return best["url"], audio_url
+
+
+def _parse_hls_media(media_text, base_url):
+    """Parst eine HLS-Media-Playlist (Video- oder Audio-Spur). Gibt ein Dict
+    zurueck:
+      is_fmp4            -- CMAF/fMP4 (#EXT-X-MAP oder .mp4/.m4s-Segmente)
+      ranges             -- Liste von (url, start, length) in Abspielreihenfolge;
+                             start/length sind None bei klassischen .ts-Segmenten
+                             ohne BYTERANGE
+      contiguous_single  -- True wenn alle Ranges auf dieselbe URL zeigen und
+                             lueckenlos ab Byte 0 aneinander anschliessen (der
+                             Arte-Normalfall: 1 physische Datei, >1000 Ranges)
+      single_url         -- die eine URL, nur gueltig wenn contiguous_single
+      total_bytes        -- Summe aller bekannten Range-Laengen (0 bei
+                             klassischem HLS ohne BYTERANGE)
+    """
+    lines = media_text.split("\n")
+    ranges = []
+    is_fmp4 = "#EXT-X-MAP" in media_text
+    next_offset = {}  # url -> naechster erwarteter Offset (RFC8216: "@offset" ist optional)
+
+    i = 0
+    while i < len(lines):
+        line = lines[i].strip()
+        if line.startswith("#EXT-X-MAP"):
+            uri_m = re.search(r'URI="([^"]*)"', line)
+            br_m  = re.search(r'BYTERANGE="(\d+)(?:@(\d+))?"', line)
+            if uri_m:
+                map_url = urljoin(base_url, uri_m.group(1))
+                if br_m:
+                    length = int(br_m.group(1))
+                    start  = int(br_m.group(2)) if br_m.group(2) else 0
+                    ranges.append((map_url, start, length))
+                    next_offset[map_url] = start + length
+                else:
+                    ranges.append((map_url, None, None))
+        elif line.startswith("#EXT-X-BYTERANGE"):
+            br_m = re.match(r'#EXT-X-BYTERANGE:(\d+)(?:@(\d+))?', line)
+            uri = None
+            uri_idx = None
+            for j in range(i + 1, len(lines)):
+                cand = lines[j].strip()
+                if cand and not cand.startswith("#"):
+                    uri, uri_idx = cand, j
+                    break
+            if uri and br_m:
+                seg_url = urljoin(base_url, uri)
+                length  = int(br_m.group(1))
+                start   = int(br_m.group(2)) if br_m.group(2) else next_offset.get(seg_url, 0)
+                ranges.append((seg_url, start, length))
+                next_offset[seg_url] = start + length
+                if seg_url.lower().split("?")[0].endswith((".mp4", ".m4s", ".m4v", ".m4a")):
+                    is_fmp4 = True
+                # die soeben verwertete URI-Zeile ueberspringen - sonst wuerde
+                # sie in der naechsten Iteration nochmal als eigenstaendiges
+                # klassisches Segment (ohne Byte-Range) gezaehlt und per
+                # _stream_full_to_file KOMPLETT heruntergeladen (das war die
+                # eigentliche Ursache des 'out of memory'-Bugs: jede Range
+                # loeste zusaetzlich einen Volldownload derselben Datei aus).
+                i = uri_idx
+        elif line and not line.startswith("#"):
+            seg_url = urljoin(base_url, line)
+            ranges.append((seg_url, None, None))
+            if seg_url.lower().split("?")[0].endswith((".mp4", ".m4s", ".m4v", ".m4a")):
+                is_fmp4 = True
+        i += 1
+
+    total_bytes = sum(length for (_u, _s, length) in ranges if length is not None)
+
+    contiguous_single = False
+    single_url = None
+    if ranges and all(r[1] is not None for r in ranges):
+        urls = set(r[0] for r in ranges)
+        if len(urls) == 1:
+            expected = 0
+            ok = True
+            for (_u, start, length) in ranges:
+                if start != expected:
+                    ok = False
+                    break
+                expected += length
+            if ok:
+                contiguous_single = True
+                single_url = ranges[0][0]
+
+    return {
+        "is_fmp4":           is_fmp4,
+        "ranges":            ranges,
+        "contiguous_single": contiguous_single,
+        "single_url":        single_url,
+        "total_bytes":       total_bytes,
+    }
+
+
+# --------------------------------------------------------------------------
 # Download
 # --------------------------------------------------------------------------
 
@@ -862,67 +1026,225 @@ class Downloader(object):
             keepalive.close_all()
 
     def _download_m3u8(self, opener, url):
-        """Laedt HLS-Streams (m3u8) herunter, indem alle .ts Segmente aneinandergehaengt werden."""
+        """Laedt HLS-Streams (m3u8) herunter. Erkennt CMAF/fMP4-Manifeste
+        (#EXT-X-MAP / #EXT-X-BYTERANGE, z.B. Arte) und laedt sie per
+        Byte-Range-Streaming statt sie komplett in den RAM zu lesen - das war
+        die Ursache des 'out of memory'-Bugs bei solchen Streams, da fruehere
+        Versionen jede Playlist-Zeile als eigene Segment-URL behandelten und
+        dieselbe grosse Datei dadurch wiederholt komplett per .read() luden.
+        Klassische .ts-Segment-Playlists (z.B. SRF) laufen weiterhin ueber
+        den einfachen Segment-Pfad, jetzt aber ebenfalls chunked."""
         req = Request(url)
         req.add_header("User-Agent", _ORF_USER_AGENT)
         req.add_header("Accept", "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8")
         req.add_header("Accept-Language", "de-DE,de;q=0.9,en-AT;q=0.8,en;q=0.7")
-        
+
         resp = opener.open(req, timeout=30)
         manifest = resp.read().decode('utf-8', 'ignore')
-        lines = manifest.split('\n')
-        
-        # 1. Ist es eine Master-Playlist? Dann die beste Qualitaet wahlen
-        if "#EXT-X-STREAM-INF" in manifest:
-            sub_url = None
-            for i, line in enumerate(lines):
-                if line.startswith("#EXT-X-STREAM-INF"):
-                    for j in range(i+1, len(lines)):
-                        if lines[j].strip() and not lines[j].startswith("#"):
-                            sub_url = lines[j].strip()
-                            break
-            if sub_url:
-                try:
-                    from urlparse import urljoin
-                except ImportError:
-                    from urllib.parse import urljoin
-                if not sub_url.startswith("http"):
-                    sub_url = urljoin(url, sub_url)
-                return self._download_m3u8(opener, sub_url)
 
-        # 2. Es ist eine Segmente-Playlist (.ts Dateien sammeln)
-        segments = []
-        try:
-            from urlparse import urljoin
-        except ImportError:
-            from urllib.parse import urljoin
-            
-        for line in lines:
-            line = line.strip()
-            if line and not line.startswith("#"):
-                if not line.startswith("http"):
-                    line = urljoin(url, line)
-                segments.append(line)
-                
-        if not segments:
+        video_url, audio_url = url, None
+        if "#EXT-X-STREAM-INF" in manifest:
+            video_url, audio_url = _select_hls_variant(manifest, url)
+            if not video_url:
+                raise Exception("Keine Videosegmente im Stream gefunden")
+
+        video_req = Request(video_url)
+        video_req.add_header("User-Agent", _ORF_USER_AGENT)
+        video_text = opener.open(video_req, timeout=30).read().decode("utf-8", "ignore")
+        video = _parse_hls_media(video_text, video_url)
+        if not video["ranges"]:
             raise Exception("Keine Videosegmente im Stream gefunden")
-            
-        # UI-Update: _total auf 0 gesetzt, damit der Ladebalken MB statt % anzeigt
-        self._total = 0
+
+        audio = None
+        if audio_url:
+            audio_req = Request(audio_url)
+            audio_req.add_header("User-Agent", _ORF_USER_AGENT)
+            audio_text = opener.open(audio_req, timeout=30).read().decode("utf-8", "ignore")
+            audio = _parse_hls_media(audio_text, audio_url)
+            if not audio["ranges"]:
+                audio = None
+
+        if video["is_fmp4"] or (audio and audio["is_fmp4"]):
+            self._download_cmaf(opener, video, audio)
+        else:
+            self._download_classic_ts(opener, video)
+
+    def _download_cmaf(self, opener, video, audio):
+        """CMAF/fMP4-Pfad (Arte & co.): laedt Video/Audio getrennt in
+        temporaere Dateien und muxt sie anschliessend verlustfrei per
+        ffmpeg -c copy. Zielcontainer ist .mp4 wenn nicht zusaetzlich zu TS
+        konvertiert wird (dann sind eingebettete Untertitel moeglich),
+        sonst wird direkt als .ts gemuxt."""
+        fp = self.filepath.decode("utf-8", "replace") if isinstance(self.filepath, bytes) else self.filepath
+        vid_tmp = fp + ".vid.tmp"
+        aud_tmp = (fp + ".aud.tmp") if audio else None
+        self._total = video.get("total_bytes", 0) + (audio.get("total_bytes", 0) if audio else 0)
         self._downloaded = 0
-        
-        with open(self.filepath, "wb") as f:
-            for seg_url in segments:
+        self._muxing = False
+        try:
+            self._stream_hls_media_to_file(opener, video, vid_tmp)
+            if self._cancelled:
+                return
+            if audio:
+                self._stream_hls_media_to_file(opener, audio, aud_tmp)
                 if self._cancelled:
+                    return
+
+            if get_auto_convert():
+                out_path = fp
+                mux_args = ["-f", "mpegts"]
+            else:
+                out_path = self._switch_filepath_ext(".mp4")
+                mux_args = ["-movflags", "+faststart"]
+
+            cmd = ["ffmpeg", "-y", "-i", vid_tmp]
+            if audio:
+                cmd += ["-i", aud_tmp]
+            cmd += ["-c", "copy"] + mux_args + [out_path]
+            self._muxing = True
+            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            _out, err = proc.communicate()
+            self._muxing = False
+            if proc.returncode != 0 or not os.path.exists(out_path):
+                try:
+                    if os.path.exists(out_path):
+                        os.remove(out_path)
+                except Exception:
+                    pass
+                err_tail = (err or b"").decode("utf-8", "replace").strip()
+                err_tail = "\n".join(err_tail.splitlines()[-5:])
+                raise Exception("ffmpeg Mux Fehler (Code %d): %s" % (proc.returncode, err_tail))
+        finally:
+            self._muxing = False
+            for p in (vid_tmp, aud_tmp):
+                if p:
+                    try:
+                        os.remove(p)
+                    except Exception:
+                        pass
+
+    def _stream_hls_media_to_file(self, opener, media, out_path):
+        """Schreibt eine komplette HLS-Media-Playlist (Video ODER Audio)
+        nach out_path. Zeigen alle Byte-Ranges lueckenlos auf dieselbe Datei
+        (contiguous_single, der Arte-Normalfall), reicht ein einziger
+        Streaming-Request fuer die komplette Datei; sonst wird Segment/Range
+        fuer Segment/Range nacheinander in dieselbe offene Datei gestreamt."""
+        with open(out_path, "wb") as f:
+            if media["contiguous_single"]:
+                self._stream_range_to_file(opener, media["single_url"], f, 0, media["total_bytes"])
+                return
+            for (seg_url, start, length) in media["ranges"]:
+                if self._cancelled:
+                    return
+                if start is not None and length is not None:
+                    self._stream_range_to_file(opener, seg_url, f, start, length)
+                else:
+                    self._stream_full_to_file(opener, seg_url, f)
+
+    def _stream_range_to_file(self, opener, url, f, start, length):
+        """Schreibt exakt `length` Bytes ab Byte-Offset `start` von `url` in
+        die bereits offene Datei `f`, in CHUNK_SIZE-Bloecken statt mit einem
+        einzigen .read()-Aufruf (genau das war die 'out of memory'-Ursache
+        bei grossen zusammenhaengenden CMAF-Dateien). Haengt bei einem
+        Lese-Timeout oder vorzeitigem Verbindungsende per Range automatisch
+        dort wieder an, wo abgebrochen wurde - analog zum bestehenden
+        MP4-Downloadpfad in _run()."""
+        end = start + length - 1
+        pos = start
+        attempts = 0
+        resp = None
+        try:
+            while pos <= end:
+                if self._cancelled:
+                    return
+                if resp is None:
+                    req = Request(url)
+                    req.add_header("User-Agent", _ORF_USER_AGENT)
+                    req.add_header("Range", "bytes=%d-%d" % (pos, end))
+                    resp = opener.open(req, timeout=35)
+                    self._resp = resp
+                try:
+                    chunk = resp.read(min(self.CHUNK_SIZE, end - pos + 1))
+                except Exception as e:
+                    if self._cancelled:
+                        return
+                    if "timed out" not in str(e).lower():
+                        raise
+                    chunk = None
+                if chunk:
+                    f.write(chunk)
+                    pos += len(chunk)
+                    self._downloaded += len(chunk)
+                    if self.on_progress:
+                        self.on_progress(self._downloaded, self._total)
+                    continue
+                attempts += 1
+                if attempts > 5:
+                    raise Exception("Verbindung wiederholt abgebrochen (%s)" % url)
+                try:
+                    resp.close()
+                except Exception:
+                    pass
+                resp = None
+                time.sleep(1)
+        finally:
+            try:
+                if resp:
+                    resp.close()
+            except Exception:
+                pass
+            self._resp = None
+
+    def _stream_full_to_file(self, opener, url, f):
+        """Laedt eine komplette Antwort (kein bekannter Byte-Range, z.B. ein
+        klassisches .ts-Segment ohne BYTERANGE) in CHUNK_SIZE-Bloecken in die
+        bereits offene Datei `f`."""
+        req = Request(url)
+        req.add_header("User-Agent", _ORF_USER_AGENT)
+        resp = opener.open(req, timeout=30)
+        self._resp = resp
+        try:
+            while not self._cancelled:
+                chunk = resp.read(self.CHUNK_SIZE)
+                if not chunk:
                     break
-                seg_req = Request(seg_url)
-                seg_req.add_header("User-Agent", _ORF_USER_AGENT)
-                seg_resp = opener.open(seg_req, timeout=30)
-                chunk = seg_resp.read()
                 f.write(chunk)
                 self._downloaded += len(chunk)
                 if self.on_progress:
-                    self.on_progress(self._downloaded, 0)
+                    self.on_progress(self._downloaded, self._total)
+        finally:
+            try:
+                resp.close()
+            except Exception:
+                pass
+            self._resp = None
+
+    def _download_classic_ts(self, opener, video):
+        """Klassischer Segment-HLS-Pfad ohne CMAF/Byte-Range (z.B. SRF): haengt
+        alle .ts-Segmente aneinander, jetzt chunked statt mit einem einzigen
+        .read() pro Segment."""
+        self._total = 0
+        self._downloaded = 0
+        with open(self.filepath, "wb") as f:
+            for (seg_url, _start, _length) in video["ranges"]:
+                if self._cancelled:
+                    break
+                self._stream_full_to_file(opener, seg_url, f)
+
+    def _switch_filepath_ext(self, new_ext):
+        """Stellt self.filepath (von _make_filename zunaechst immer auf .ts
+        gesetzt, siehe dort) auf eine andere Endung um, inkl. derselben
+        _1/_2-Kollisionspruefung wie im Konstruktor. Gibt den neuen Pfad als
+        str zurueck (fuer die direkte Verwendung im ffmpeg-Aufruf)."""
+        cur = self.filepath.decode("utf-8", "replace") if isinstance(self.filepath, bytes) else self.filepath
+        base = os.path.splitext(cur)[0]
+        candidate = base + new_ext
+        counter = 1
+        while os.path.exists(candidate.encode("utf-8")):
+            candidate = u"%s_%d%s" % (base, counter, new_ext)
+            counter += 1
+        self.filepath = candidate.encode("utf-8")
+        return candidate
 
     def _run(self):
         try:
@@ -1082,8 +1404,14 @@ class Downloader(object):
                     if not srt_text:
                         _log("Untertitel: kein verwertbares Ergebnis von %s" % self.subtitle_url)
                     elif mode == "embed":
-                        if get_auto_convert():
-                            _log("Untertitel: Mux uebersprungen (Auto-TS-Konvertierung aktiv, Spur wuerde beim Remux verworfen), schreibe .srt als Ersatz")
+                        # mov_text ist ein reines MP4-Feature - bei aktiver Auto-TS-
+                        # Konvertierung wuerde die Spur beim Remux ohnehin verworfen,
+                        # und ein klassischer .ts-HLS-Download (z.B. ORF/SRF) bleibt
+                        # auch ohne TS-Konvertierung eine .ts-Datei (siehe
+                        # _download_classic_ts) - in beiden Faellen den Mux-Versuch
+                        # erst gar nicht starten, sondern direkt die .srt schreiben.
+                        if get_auto_convert() or not self.filepath.lower().endswith(b".mp4"):
+                            _log("Untertitel: Mux uebersprungen (kein MP4-Ziel), schreibe .srt als Ersatz")
                             _write_sidecar_srt(self.filepath, srt_text)
                         else:
                             _log("Untertitel: muxe in %s" % self.filepath)

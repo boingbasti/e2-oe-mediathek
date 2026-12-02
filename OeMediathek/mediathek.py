@@ -309,6 +309,7 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
             "timestamp":     ts,
             "url_website":   _s(entry.get("url_website") or ""),
             "url_subtitle":  _s(entry.get("url_subtitle") or ""),
+            "topic":         _s(topic or ""),
         })
 
     items = _dedupe_by_url(items)

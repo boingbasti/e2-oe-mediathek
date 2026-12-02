@@ -102,7 +102,7 @@ PAGE_SIZE = 100
 AZ_PAGE_SIZE = 100
 
 _AZ_CH_MAP = {
-    "ARD Mediathek": "ARD", "ZDF Mediathek": "ZDF", "Arte": "ARTE",
+    "ARD Mediathek": "ARD", "ZDF Mediathek": "ZDF", "Arte": "ARTE.DE",
     "3sat": "3Sat", "NDR Mediathek": "NDR", "WDR Mediathek": "WDR",
     "BR Mediathek": "BR", "MDR Mediathek": "MDR", "HR Mediathek": "HR",
     "SWR Mediathek": "SWR", "rbb Mediathek": "RBB", "SR Mediathek": "SR",
@@ -125,6 +125,10 @@ _active_downloader  = None
 _download_queue     = []    # Liste von {"title": ..., "url": ..., "topic": ..., "description": ..., "duration": ...}
 _bg_download_result = None  # None | "ok" | "cancelled" | "err:<meldung>"
 _user_cancelled_all = False  # True wenn "Alle abbrechen" gedrückt wurde
+
+MAX_QUEUE_RETRIES   = 3     # max. Wiederholungen bei temporaeren Fehlern (Timeout, 5xx, ...)
+_failed_downloads   = []    # Liste von (titel, kurzgrund) fuer den aktuellen Queue-Durchlauf
+_succeeded_downloads = 0    # Anzahl erfolgreich abgeschlossener Downloads im aktuellen Durchlauf
 
 # True solange der OeMediathek Haupt-Screen geöffnet ist
 _plugin_open = False
@@ -1294,24 +1298,50 @@ class OeMediathekInfoScreen(_LcdIconSummaryMixin, Screen):
 
 def _bg_download_done(fp):
     """on_done-Callback für Hintergrund-Downloads: konvertiert ggf. zu TS, dann Queue weiter."""
+    global _succeeded_downloads
     if get_auto_convert() and fp and fp.lower().endswith(".mp4"):
         if _active_downloader is not None:
             _active_downloader._converting = True
-        convert_mp4_to_ts(fp, on_done=lambda ts: _bg_convert_done(), on_error=lambda e: _queue_next())
+        convert_mp4_to_ts(fp, on_done=lambda ts: _bg_convert_done(), on_error=lambda e: _bg_convert_error(e))
     else:
+        _succeeded_downloads += 1
         _queue_next()
 
 
 def _bg_convert_done():
+    global _succeeded_downloads
     if _active_downloader is not None:
         _active_downloader._converting = False
+    _succeeded_downloads += 1
+    _queue_next()
+
+
+def _bg_convert_error(err):
+    """on_error-Callback von convert_mp4_to_ts(): Die eigentliche MP4 kam
+    korrekt an, nur die anschliessende TS-Konvertierung ist gescheitert -
+    trotzdem als Fehler verbuchen statt ihn stillschweigend zu verschlucken
+    (vorher wurde hier nur _queue_next() aufgerufen, ohne jede Meldung)."""
+    global _failed_downloads
+    active = _active_downloader
+    title = getattr(active, "title", "") if active else ""
+    try:
+        title_str = title.decode("utf-8", "replace") if isinstance(title, bytes) else str(title)
+    except Exception:
+        title_str = ""
+    if active is not None:
+        active._converting = False
+    short_reason = "TS-Konvertierung fehlgeschlagen"
+    _failed_downloads.append((title_str, short_reason))
+    _oem_retry_state["last_error"] = "%s (%s)" % (title_str, short_reason) if title_str else short_reason
+    _oem_retry_state["failed_count"] = len(_failed_downloads)
     _queue_next()
 
 
 # Retry-Status fuer automatische Wiederholungsversuche nach einem
 # fehlgeschlagenen Download (siehe _queue_error) - wird vom
 # Download-Manager zur Anzeige abgefragt (_oem_download_status).
-_oem_retry_state = {"waiting": False, "until": 0, "attempt": 0, "message": "", "token": 0}
+_oem_retry_state = {"waiting": False, "until": 0, "attempt": 0, "message": "", "token": 0,
+                    "max_attempts": MAX_QUEUE_RETRIES, "last_error": "", "failed_count": 0}
 
 
 def _oem_download_status():
@@ -1344,12 +1374,16 @@ def _cancel_current_download():
 
 
 def _cancel_all_downloads():
-    global _download_queue, _user_cancelled_all
+    global _download_queue, _user_cancelled_all, _failed_downloads, _succeeded_downloads
     _oem_retry_state["token"] += 1
     _oem_retry_state["waiting"] = False
     _oem_retry_state["until"] = 0
     _oem_retry_state["message"] = "Downloads vom Benutzer abgebrochen."
+    _oem_retry_state["last_error"] = ""
+    _oem_retry_state["failed_count"] = 0
     _download_queue = []
+    _failed_downloads = []
+    _succeeded_downloads = 0
     if _active_downloader:
         _user_cancelled_all = True
         _active_downloader.cancel()
@@ -1377,6 +1411,24 @@ def _queue_next():
         if _user_cancelled_all:
             _bg_download_result = "cancelled"
             _user_cancelled_all = False
+        elif _failed_downloads:
+            # Mindestens ein Download ist endgueltig gescheitert - das darf
+            # NICHT mehr mit "ok" ueberschrieben werden, sonst zeigt das
+            # Plugin "Alle Downloads abgeschlossen" trotz echtem Fehler.
+            first_title, first_reason = _failed_downloads[0]
+            first = "%s (%s)" % (first_title, first_reason) if first_title else first_reason
+            if len(_failed_downloads) == 1:
+                summary = first
+            else:
+                summary = "%d fehlgeschlagen, u.a. %s" % (len(_failed_downloads), first)
+            _bg_download_result = "err:" + summary
+            if _succeeded_downloads:
+                msg = "%d abgeschlossen, %s" % (_succeeded_downloads, summary)
+                msg_type = _MessageBox.TYPE_WARNING
+            else:
+                msg = summary
+                msg_type = _MessageBox.TYPE_ERROR
+            _notify_downloads_done(msg, msg_type, 8)
         else:
             _bg_download_result = "ok"
             _notify_downloads_done()
@@ -1409,49 +1461,88 @@ def _queue_next():
         _queue_next()
 
 
+def _classify_download_error(text):
+    """Ordnet eine Downloader-Fehlermeldung als permanent (ein Retry wuerde
+    nichts aendern, z.B. FSK-Sperre oder out of memory bei einem zu grossen
+    CMAF-Stream) oder temporaer (Timeout/5xx, ein erneuter Versuch kann
+    klappen) ein. Gibt (is_permanent, kurzer_grund_fuer_die_anzeige) zurueck."""
+    low = text.lower()
+    if "403" in low:
+        return True, "Zugriff verweigert / FSK-Sperre (HTTP 403)"
+    if "404" in low:
+        return True, "Stream/Auflösung nicht verfügbar (HTTP 404)"
+    if "410" in low:
+        return True, "Nicht mehr verfügbar (HTTP 410)"
+    for code in ("400", "401", "451"):
+        if code in low:
+            return True, "Vom Server abgelehnt (HTTP %s)" % code
+    if "out of memory" in low:
+        return True, "Speicherfehler (out of memory)"
+    if "keine videosegmente" in low:
+        return True, "Kein gültiger Videostream"
+    short = text.strip()
+    if len(short) > 80:
+        short = short[:77] + "..."
+    return False, short
+
+
 def _queue_error(msg):
-    """on_error-Callback des Downloaders: Bei einem vermutlich temporaeren
-    Fehler (nicht vom Benutzer abgebrochen, kein 404) wird der Eintrag statt
-    endgueltig aufzugeben mit steigendem Backoff (15/30/60/120s) automatisch
-    erneut versucht. _bg_download_result bleibt dabei bewusst unveraendert,
-    da die Queue noch nicht wirklich fertig/gescheitert ist."""
-    global _active_downloader, _download_queue, _bg_download_result, _user_cancelled_all
+    """on_error-Callback des Downloaders: Permanente Fehler (siehe
+    _classify_download_error) sowie temporaere Fehler nach Ausschoepfen von
+    MAX_QUEUE_RETRIES werden sofort als gescheitert verbucht und die Queue
+    laeuft mit dem naechsten Eintrag weiter. Nur ein noch nicht ausgeschoepfter
+    temporaerer Fehler wird mit steigendem Backoff (15/30/60s) automatisch
+    erneut versucht."""
+    global _active_downloader, _download_queue, _user_cancelled_all, _failed_downloads
     text = str(msg)
     active = _active_downloader
     item = getattr(active, "_oem_queue_item", None) if active else None
+    title = item.get("title") if item else getattr(active, "title", "")
+    try:
+        title_str = title.decode("utf-8", "replace") if isinstance(title, bytes) else str(title)
+    except Exception:
+        title_str = ""
     _active_downloader = None
-    low = text.lower()
     # Benutzerabbruch am Flag des Downloaders erkennen, nicht am Meldungstext:
     # "Verbindung abgebrochen (keine Daten mehr empfangen)" ist ein echter
     # Fehler und muss wiederholt werden.
     cancelled = _user_cancelled_all or bool(getattr(active, "_cancelled", False))
-    permanent = "404" in low
-    if item is not None and not cancelled and not permanent:
+    if item is not None and not cancelled:
+        is_permanent, short_reason = _classify_download_error(text)
         retry = int(item.get("_oem_retry_count", 0)) + 1
-        item["_oem_retry_count"] = retry
-        delay = min(120, 15 * (2 ** min(retry - 1, 3)))
-        _download_queue.insert(0, item)
-        _oem_retry_state["token"] += 1
-        token = _oem_retry_state["token"]
-        _oem_retry_state["waiting"] = True
-        _oem_retry_state["until"]   = time.time() + delay
-        _oem_retry_state["attempt"] = retry
-        _oem_retry_state["message"] = "Download fehlgeschlagen, neuer Versuch in %d Sekunden." % delay
+        if not is_permanent and retry <= MAX_QUEUE_RETRIES:
+            item["_oem_retry_count"] = retry
+            delay = min(60, 15 * (2 ** (retry - 1)))
+            _download_queue.insert(0, item)
+            _oem_retry_state["token"] += 1
+            token = _oem_retry_state["token"]
+            _oem_retry_state["waiting"] = True
+            _oem_retry_state["until"]   = time.time() + delay
+            _oem_retry_state["attempt"] = retry
+            _oem_retry_state["message"] = "Download fehlgeschlagen, neuer Versuch in %d Sekunden." % delay
 
-        def _retry_later():
-            if _oem_retry_state.get("waiting") and _oem_retry_state.get("token") == token:
-                _oem_retry_state["waiting"] = False
-                _oem_retry_state["until"] = 0
-                _oem_retry_state["message"] = "Automatischer Retry wird gestartet ..."
-                _queue_next()
-        timer = threading.Timer(delay, _retry_later)
-        timer.daemon = True
-        timer.start()
-        return
-    _bg_download_result = "err:" + text
+            def _retry_later():
+                if _oem_retry_state.get("waiting") and _oem_retry_state.get("token") == token:
+                    _oem_retry_state["waiting"] = False
+                    _oem_retry_state["until"] = 0
+                    _oem_retry_state["message"] = "Automatischer Retry wird gestartet ..."
+                    _queue_next()
+            timer = threading.Timer(delay, _retry_later)
+            timer.daemon = True
+            timer.start()
+            return
+        # Permanenter Fehler oder Retry-Limit ausgeschoepft: endgueltig
+        # gescheitert, aber die Warteschlange macht garantiert weiter.
+        _failed_downloads.append((title_str, short_reason))
+        _oem_retry_state["last_error"] = "%s (%s)" % (title_str, short_reason) if title_str else short_reason
+        _oem_retry_state["failed_count"] = len(_failed_downloads)
+        _oem_retry_state["message"] = "Download fehlgeschlagen: %s" % short_reason
+    elif cancelled:
+        # Benutzer hat genau diesen einen Download abgebrochen (nicht "Alle
+        # abbrechen") - kein Fehler-Eintrag, einfach mit der Queue weiter.
+        _oem_retry_state["message"] = "Download abgebrochen: %s" % title_str if title_str else "Download abgebrochen."
     _oem_retry_state["waiting"] = False
     _oem_retry_state["until"] = 0
-    _oem_retry_state["message"] = "Download fehlgeschlagen: %s" % text
     _queue_next()
 
 
@@ -1477,9 +1568,17 @@ def _oem_queue_size_probe(item):
 def _enqueue_download(title, url, topic, description, duration, target_dir=None, subtitle_url=None):
     """Reiht einen Download ein und startet ihn sofort, falls gerade nichts
     laeuft. Gibt "queued", "started" oder "duplicate" zurueck."""
-    global _active_downloader, _download_queue
+    global _active_downloader, _download_queue, _failed_downloads, _succeeded_downloads
     if _is_download_pending(url):
         return "duplicate"
+    # Neuer Durchlauf aus komplettem Leerlauf: Fehler-/Erfolgszaehler des
+    # vorigen Durchlaufs nicht mitschleppen (sonst bliebe z.B. ein alter
+    # "last_error" auch nach erfolgreichen neuen Downloads stehen).
+    if _active_downloader is None and not _download_queue and not _oem_retry_state.get("waiting"):
+        _failed_downloads = []
+        _succeeded_downloads = 0
+        _oem_retry_state["last_error"] = ""
+        _oem_retry_state["failed_count"] = 0
     entry = {
         "title":       title,
         "url":         url,
@@ -1517,14 +1616,14 @@ def _is_download_pending(url):
     return False
 
 
-def _fire_download_notification():
+def _fire_download_notification(message="Alle Downloads abgeschlossen", msg_type=None, timeout=5):
     """Läuft auf dem Enigma2-Hauptthread — zeigt Popup wenn Plugin geschlossen ist."""
     if _plugin_open:
         return
     try:
         from Tools.Notifications import AddPopup, current_notifications
         _id = "oemediathek_dl_done"
-        AddPopup("Alle Downloads abgeschlossen", _MessageBox.TYPE_INFO, timeout=5, id=_id)
+        AddPopup(message, msg_type if msg_type is not None else _MessageBox.TYPE_INFO, timeout=timeout, id=_id)
 
         def _set_title():
             global _notify_title_timers
@@ -1545,13 +1644,13 @@ def _fire_download_notification():
         pass
 
 
-def _notify_downloads_done():
+def _notify_downloads_done(message="Alle Downloads abgeschlossen", msg_type=None, timeout=5):
     """Wird aus dem Download-Thread aufgerufen — wechselt auf den Hauptthread."""
     if _plugin_open:
         return
     try:
         from twisted.internet import reactor
-        reactor.callFromThread(_fire_download_notification)
+        reactor.callFromThread(_fire_download_notification, message, msg_type, timeout)
     except Exception:
         pass
 
@@ -3975,7 +4074,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             elif result == "cancelled":
                 self["status_label"].setText(_b("Downloads abgebrochen"))
             else:
-                self._show_toast("Download fehlgeschlagen!", added=False)
+                reason = result[4:] if result.startswith("err:") else result
+                self._show_toast("Fehlgeschlagen: %s" % reason, added=False)
         try:
             idx = self._get_list_index()
             if idx is None or idx < 0:
@@ -4555,7 +4655,16 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                     # Sender-Prefix aus dem API-group_key herausrechnen (z.B. "ARD: Sportschau" → "Sportschau"),
                     # damit der Vergleich auch ohne Channel-Filter funktioniert (A-Z bei "Alle Mediatheken").
                     ig_pure = ig_str.split(": ", 1)[-1] if ": " in ig_str else ig_str
-                    if ig_str == (pure_topic if ch else raw_str) or ig_pure == pure_topic:
+                    # Bei generischen Film/Doku-Containern (_FILM_TOPICS, z.B. "Kino",
+                    # "Dokumentation") ist "group" der Filmtitel, nicht das Topic - ohne
+                    # diesen Zusatzvergleich ueber das originale API-topic landen solche
+                    # Rubriken aus A-Z/ABC sonst immer bei 0 Treffern.
+                    it_topic = item.get("topic", b"")
+                    try:
+                        it_topic_str = it_topic.decode("utf-8", "replace") if isinstance(it_topic, bytes) else str(it_topic)
+                    except Exception:
+                        it_topic_str = ""
+                    if ig_str == (pure_topic if ch else raw_str) or ig_pure == pure_topic or (it_topic_str and it_topic_str == pure_topic):
                         exact_items.append(item)
                 api_offset += PAGE_SIZE
                 last_res_full = (raw_cnt >= PAGE_SIZE)
