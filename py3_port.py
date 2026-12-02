@@ -354,17 +354,29 @@ _FILEPATH_NEW = '''        candidate = os.path.join(save_dir, filename)
             candidate = os.path.join(save_dir, u"%s_%d%s" % (base, counter, ext))
             counter += 1'''
 
-# Downloader._download_cmaf()/_switch_filepath_ext() bauen fp/vid_tmp/aud_tmp/
-# out_path bewusst als bytes (konsistent mit dem obigen _FILEPATH_NEW-Fix fuer
-# Python 2, siehe dort). Unter Python 3 ist self.filepath nach dem Fix oben
-# aber bereits str - die gleiche .encode("utf-8")-Logik wuerde filepath dort
-# zurueck zu bytes machen und bei der naechsten Verwendung (z.B. endswith(
-# ".mp4") an str-Literalen, write_meta/write_info_txt) wieder "argument must
-# be str, not bytes" ausloesen. Live-Symptom unter Python 3 (py3_build):
-# TypeError in _switch_filepath_ext() beim ersten Arte-Download mit Umlaut im
-# Titel.
-_CMAF_FP_OLD = '''        fp = self.filepath if isinstance(self.filepath, bytes) else self.filepath.encode("utf-8")'''
-_CMAF_FP_NEW = '''        fp = self.filepath'''
+# Downloader._download_hls_parallel() (ORF) und _download_cmaf()/
+# _switch_filepath_ext() (Arte) bauen fp/vid_tmp/aud_tmp/out_path bewusst als
+# bytes (konsistent mit dem obigen _FILEPATH_NEW-Fix fuer Python 2, siehe
+# dort). Unter Python 3 ist self.filepath nach dem Fix oben aber bereits str -
+# die gleiche .encode("utf-8")-Logik wuerde filepath dort zurueck zu bytes
+# machen und bei der naechsten Verwendung (z.B. endswith(".mp4") an
+# str-Literalen, write_meta/write_info_txt) wieder "argument must be str, not
+# bytes" ausloesen. Live-Symptom unter Python 3 (py3_build): TypeError beim
+# ersten Download mit Umlaut im Titel. Beide Vorkommen sind nach dem Fix
+# textidentisch, daher je 2 Zeilen Kontext fuer eindeutige Treffer.
+_ORF_FP_OLD = '''        fp = self.filepath if isinstance(self.filepath, bytes) else self.filepath.encode("utf-8")
+        vid_tmp = fp + ".vid.tmp"
+        aud_tmp = fp + ".aud.tmp"'''
+_ORF_FP_NEW = '''        fp = self.filepath
+        vid_tmp = fp + ".vid.tmp"
+        aud_tmp = fp + ".aud.tmp"'''
+
+_CMAF_FP_OLD = '''        fp = self.filepath if isinstance(self.filepath, bytes) else self.filepath.encode("utf-8")
+        vid_tmp = fp + ".vid.tmp"
+        aud_tmp = (fp + ".aud.tmp") if audio else None'''
+_CMAF_FP_NEW = '''        fp = self.filepath
+        vid_tmp = fp + ".vid.tmp"
+        aud_tmp = (fp + ".aud.tmp") if audio else None'''
 
 _SWITCH_EXT_OLD = '''        self.filepath = candidate.encode("utf-8")
         return self.filepath'''
@@ -614,6 +626,7 @@ def main():
     _patch(os.path.join(DST, "player.py"), _BLACK_BG_OLD, _BLACK_BG_NEW)
     _patch(os.path.join(DST, "player.py"), _HTTP_SERVER_OLD, _HTTP_SERVER_NEW)
     _patch(os.path.join(DST, "downloader.py"), _FILEPATH_OLD, _FILEPATH_NEW)
+    _patch(os.path.join(DST, "downloader.py"), _ORF_FP_OLD, _ORF_FP_NEW)
     _patch(os.path.join(DST, "downloader.py"), _CMAF_FP_OLD, _CMAF_FP_NEW)
     _patch(os.path.join(DST, "downloader.py"), _SWITCH_EXT_OLD, _SWITCH_EXT_NEW)
     _patch(os.path.join(DST, "plugin.py"), _DIRECT_HITS_OLD, _DIRECT_HITS_NEW)

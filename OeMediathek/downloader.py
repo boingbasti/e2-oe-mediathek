@@ -947,7 +947,11 @@ class Downloader(object):
         audio_segs = get_segments(audio_url) if audio_url else []
         _log("ORF parallel: %d Video + %d Audio Segmente, %d workers" % (len(video_segs), len(audio_segs), workers))
 
-        fp = self.filepath if isinstance(self.filepath, str) else self.filepath.decode("utf-8", "replace")
+        # self.filepath als bytes halten (nicht als unicode) - sonst crasht
+        # open()/subprocess.Popen() bei Titeln mit Umlauten auf Boxen mit
+        # ASCII-Dateisystem-Encoding (sys.getfilesystemencoding() ==
+        # 'ANSI_X3.4-1968'), analog zum gleichen Bug in _download_cmaf().
+        fp = self.filepath if isinstance(self.filepath, bytes) else self.filepath.encode("utf-8")
         vid_tmp = fp + ".vid.tmp"
         aud_tmp = fp + ".aud.tmp"
         self._total = 0
