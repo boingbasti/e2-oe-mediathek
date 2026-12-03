@@ -896,12 +896,20 @@ def _find_uhd_streams_in(obj):
     return result
 
 
-def resolve_uhd_url_via_document_api(url_website, with_meta=False):
+def resolve_uhd_url_via_document_api(url_website, with_meta=False, with_fsk=False):
     """ZDF Document API → exakte _p72v (4K) / _p71v (1080p HDR) URL. Gibt None bei Fehler.
     Mit with_meta=True wird stattdessen (url, season, episode) zurueckgegeben -
     season/episode sind None, falls ZDF sie fuer diese Sendung nicht pflegt
-    (nur bei manchen Serien wie "Die Bergretter" vorhanden, siehe [[project_zdf_uhd]])."""
-    empty = (None, None, None) if with_meta else None
+    (nur bei manchen Serien wie "Die Bergretter" vorhanden, siehe [[project_zdf_uhd]]).
+    Mit zusaetzlichem with_fsk=True wird (url, season, episode, fsk_blocked)
+    zurueckgegeben, wobei fsk_blocked=True anzeigt, dass ZDF die Streams nur
+    wegen fskCheck (Jugendschutz-Zeitfenster 22-6 Uhr) zurueckhaelt."""
+    if with_meta and with_fsk:
+        empty = (None, None, None, False)
+    elif with_meta:
+        empty = (None, None, None)
+    else:
+        empty = None
     if not url_website:
         return empty
     ws = url_website if isinstance(url_website, str) else url_website.decode("utf-8", "replace")
@@ -913,23 +921,29 @@ def resolve_uhd_url_via_document_api(url_website, with_meta=False):
         req = Request(api_url)
         resp = urlopen(req, timeout=5, context=_ssl_context) if _ssl_context else urlopen(req, timeout=5)
         data = json.loads(resp.read().decode("utf-8"))
+        doc = data.get("document", {}) if isinstance(data, dict) else {}
+        fsk_blocked = bool(doc.get("fskCheck"))
+        season = episode = None
+        if with_meta:
+            try:
+                if doc.get("seasonNumber") is not None:
+                    season = int(doc.get("seasonNumber"))
+                if doc.get("episodeNumber") is not None:
+                    episode = int(doc.get("episodeNumber"))
+            except (TypeError, ValueError):
+                season = episode = None
         streams = _find_uhd_streams_in(data)
         uhd = [u for u in streams if "_p72v" in u or "_p71v" in u]
         if not uhd:
+            if with_meta and with_fsk:
+                return None, season, episode, fsk_blocked
             return empty
         main = [u for u in uhd if "_a1a2_" in u]
         url = main[0] if main else uhd[0]
         if not with_meta:
             return url
-        doc = data.get("document", {}) if isinstance(data, dict) else {}
-        season = episode = None
-        try:
-            if doc.get("seasonNumber") is not None:
-                season = int(doc.get("seasonNumber"))
-            if doc.get("episodeNumber") is not None:
-                episode = int(doc.get("episodeNumber"))
-        except (TypeError, ValueError):
-            season = episode = None
+        if with_fsk:
+            return url, season, episode, False
         return url, season, episode
     except Exception:
         return empty
@@ -1127,7 +1141,27 @@ def refresh_uhd_static():
     import io as _io2
     import threading as _thr
 
-    old_count = len(_load_uhd_static().get("episodes", []))
+    old_episodes = _load_uhd_static().get("episodes", [])
+    old_count = len(old_episodes)
+    old_by_key = {}
+    for oe in old_episodes:
+        if oe.get("uhd_url"):
+            k = (oe.get("topic", "").strip().lower(), oe.get("title", "").strip().lower())
+            old_by_key[k] = oe
+
+    def _head_ok(url):
+        try:
+            req_h = Request(url)
+            req_h.get_method = lambda: "HEAD"
+            r_h = urlopen(req_h, timeout=5, context=_ssl_context) if _ssl_context else urlopen(req_h, timeout=5)
+            code = r_h.getcode()
+            try:
+                r_h.close()
+            except Exception:
+                pass
+            return code == 200
+        except Exception:
+            return False
 
     try:
         # Token
@@ -1177,14 +1211,32 @@ def refresh_uhd_static():
 
         # Document API parallel per Threads
         verified = [None] * len(episodes)
+        fsk_topics = [None] * len(episodes)
+        fsk_preserved = [False] * len(episodes)
         _doc_api_fail_count = [0]
         def _resolve(args):
             i, ep = args
-            url, season, episode = resolve_uhd_url_via_document_api(ep["canonical"], with_meta=True)
+            url, season, episode, fsk_blocked = resolve_uhd_url_via_document_api(
+                ep["canonical"], with_meta=True, with_fsk=True
+            )
             if url:
                 verified[i] = {"topic": ep["topic"], "title": ep["title"],
                                "web_url": "", "uhd_url": url, "timestamp": 0,
                                "season": season, "episode": episode}
+            elif fsk_blocked:
+                fsk_topics[i] = ep["topic"]
+                key = (ep["topic"].strip().lower(), ep["title"].strip().lower())
+                cached = old_by_key.get(key)
+                if cached and cached.get("uhd_url") and _head_ok(cached["uhd_url"]):
+                    preserved = dict(cached)
+                    if season is not None:
+                        preserved["season"] = season
+                    if episode is not None:
+                        preserved["episode"] = episode
+                    verified[i] = preserved
+                    fsk_preserved[i] = True
+                else:
+                    _doc_api_fail_count[0] += 1
             else:
                 _doc_api_fail_count[0] += 1
         threads = []
@@ -1198,9 +1250,11 @@ def refresh_uhd_static():
                 t.start()
             for t in batch:
                 t.join()
+        fsk_blocked_topics = set(t for t in fsk_topics if t)
+        preserved_cnt = sum(1 for x in fsk_preserved if x)
         verified = [v for v in verified if v]
-        _log("refresh_uhd_static: Document API: %d verifiziert, %d ohne UHD/HDR-Stream oder Fehler" %
-             (len(verified), _doc_api_fail_count[0]))
+        _log("refresh_uhd_static: Document API: %d verifiziert, %d FSK-Cache erhalten, %d ohne UHD/HDR-Stream oder Fehler" %
+             (len(verified) - preserved_cnt, preserved_cnt, _doc_api_fail_count[0]))
 
         # Phase 2: EXTRA_THEMEN per MVW + HEAD-Check
         _HDR_SUFFIXES = ["_4692k_p72v16.mp4", "_2892k_p71v16.mp4"]
@@ -1257,9 +1311,10 @@ def refresh_uhd_static():
             verified.extend(v for v in hc_results if v)
         _log("refresh_uhd_static: nach Phase 2 (%d Extra-Themen): %d Episoden gesamt" % (len(extra), len(verified)))
 
-        # no_hdr_topics + speichern
+        # no_hdr_topics + speichern (rein FSK-geblockte Topics nicht faelschlich
+        # als "kein HDR" markieren, sonst verschwinden FSK16-Filme tagsueber komplett)
         topics_found = set(item["topic"] for item in verified)
-        no_hdr_topics = sorted(graphql_topics - topics_found)
+        no_hdr_topics = sorted(graphql_topics - topics_found - fsk_blocked_topics)
         verified.sort(key=lambda x: x.get("timestamp", 0), reverse=True)
 
         # Schutz vor stillem Datenverlust: wenn z.B. die Document-API-Aufrufe
