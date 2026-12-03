@@ -80,6 +80,7 @@ from mediathek import (
     get_zdf_uhd_static_episodes,
     get_zdf_uhd_topic_quality,
     get_zdf_uhd_no_hdr_topics,
+    get_zdf_uhd_static_count,
     refresh_uhd_static,
     uhd_url_candidate,
     uhd_url_candidates,
@@ -6460,10 +6461,12 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
         self.session = session
         self._shows  = []
 
-        self._updating   = False
-        self._sort_az    = False
-        self._shows_orig = []
-        self._dot_pix    = None
+        self._updating          = False
+        self._sort_az           = False
+        self._shows_orig        = []
+        self._dot_pix           = None
+        self._pre_refresh_count = None
+        self._refresh_note      = None
 
         for i in range(_LIST_ROWS):
             try:
@@ -6548,7 +6551,16 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
             _log("ZDF UHD Ladefehler: " + str(err))
         else:
             n = len(shows)
-            self["status_label"].setText(_b(str(n) + " Sendung" + ("en" if n != 1 else "")))
+            ep_count = get_zdf_uhd_static_count()
+            show_txt = "%d Sendung%s" % (n, "en" if n != 1 else "")
+            if ep_count > 0:
+                ep_txt = "%d %s" % (ep_count, "Eintrag" if ep_count == 1 else "Eintr\xc3\xa4ge")
+                status_txt = "%s  \xc2\xb7  %s" % (show_txt, ep_txt)
+            else:
+                status_txt = show_txt
+            if self._refresh_note:
+                status_txt = "%s %s" % (status_txt, self._refresh_note)
+            self["status_label"].setText(_b(status_txt))
             self._set_list([self._show_label(s) for s in shows])
             self._update_hint_page()
         self._update_dots()
@@ -6649,6 +6661,8 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
         if self._updating:
             return
         self._updating = True
+        self._pre_refresh_count = get_zdf_uhd_static_count()
+        self._refresh_note = None
         self["actions"].setEnabled(False)
         self["hint_red"].setText(_b("Aktualisiere..."))
         self["status_label"].setText(_b("Aktualisiere UHD-Liste..."))
@@ -6667,8 +6681,17 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
             self["actions"].setEnabled(True)
             self["hint_red"].setText(_b("Aktualisieren"))
             if err:
+                self._refresh_note = None
                 self["status_label"].setText(_b("Fehler: " + str(err)[:40]))
             else:
+                if self._pre_refresh_count is not None:
+                    delta = count - self._pre_refresh_count
+                    if delta > 0:
+                        self._refresh_note = "(+%d)" % delta
+                    elif delta < 0:
+                        self._refresh_note = "(%d)" % delta
+                    else:
+                        self._refresh_note = "(aktuell)"
                 self["status_label"].setText(_b("%d Eintr\xc3\xa4ge aktualisiert" % count))
                 t = threading.Thread(target=self._fetch)
                 t.daemon = True

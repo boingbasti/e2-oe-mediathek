@@ -1001,6 +1001,11 @@ def get_zdf_uhd_no_hdr_topics():
     return _load_uhd_static().get("no_hdr_topics", [])
 
 
+def get_zdf_uhd_static_count():
+    """Gibt die Gesamtanzahl der Episoden/Einträge in der statischen ZDF-UHD-Liste zurück (rein lokal)."""
+    return len(_load_uhd_static().get("episodes", []))
+
+
 def _match_static_topic(topic):
     """Findet den exakten Topic-Namen in der statischen Liste - direkt, oder
     per Prefix-Fallback wenn der GraphQL-Titel kürzer ist als der statische
