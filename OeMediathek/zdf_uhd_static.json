@@ -2,24 +2,6 @@
   "episodes": [
     {
       "topic": "Die Bergretter",
-      "title": "Spiel mit dem Feuer (S18/E05)",
-      "web_url": "https://www.zdf.de/video/serien/die-bergretter-104/spiel-mit-dem-feuer-148",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/26/10/261022_1004_sendung_dbw/1/261022_1004_sendung_dbw_a1a2_4692k_p72v16.mp4",
-      "timestamp": 1792648800,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Die Bergretter",
-      "title": "Freier Wille (S18/E06)",
-      "web_url": "https://www.zdf.de/video/serien/die-bergretter-104/freier-wille-100",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/26/10/261022_1005_sendung_dbw/1/261022_1005_sendung_dbw_a1a2_4692k_p72v16.mp4",
-      "timestamp": 1792648800,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Die Bergretter",
       "title": "Die letzte Rettung (S18/E07)",
       "web_url": "https://www.zdf.de/video/serien/die-bergretter-104/die-letzte-rettung-102",
       "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/26/10/261022_1007_sendung_dbw/1/261022_1007_sendung_dbw_a1a2_4692k_p72v16.mp4",
@@ -59,6 +41,24 @@
       "title": "Niemandskind (S18/E04)",
       "web_url": "https://www.zdf.de/video/serien/die-bergretter-104/niemandskind-100",
       "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261022_1003_sendung_dbw/1/261022_1003_sendung_dbw_a1a2_4692k_p72v16.mp4",
+      "timestamp": 1792648800,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Die Bergretter",
+      "title": "Spiel mit dem Feuer (S18/E05)",
+      "web_url": "https://www.zdf.de/video/serien/die-bergretter-104/spiel-mit-dem-feuer-148",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261022_1004_sendung_dbw/1/261022_1004_sendung_dbw_a1a2_4692k_p72v16.mp4",
+      "timestamp": 1792648800,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Die Bergretter",
+      "title": "Freier Wille (S18/E06)",
+      "web_url": "https://www.zdf.de/video/serien/die-bergretter-104/freier-wille-100",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261022_1005_sendung_dbw/1/261022_1005_sendung_dbw_a1a2_4692k_p72v16.mp4",
       "timestamp": 1792648800,
       "season": null,
       "episode": null
@@ -190,13 +190,265 @@
       "episode": null
     },
     {
-      "topic": "Mission Pinguin – Mit dem Segelboot in die Antarktis",
-      "title": "Mission Pinguin – Mit dem Segelboot in die Antarktis",
+      "topic": "Ludwig - Mörderische Rätsel",
+      "title": "Ein Hilferuf aus Cambridge",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/11/261108_1625_missionpinguin_dok/1/261108_1625_missionpinguin_dok_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/11/261129_2215_sendung_lwg/1/261129_2215_sendung_lwg_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "Ludwig - Mörderische Rätsel",
+      "title": "Wo steckt Peter Williams?",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/11/261129_2310_sendung_lwg/1/261129_2310_sendung_lwg_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "topic": "Ludwig - Mörderische Rätsel",
+      "title": "Stadtführung mit Todesfolge",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/12/261206_2215_sendung_lwg/1/261206_2215_sendung_lwg_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 3
+    },
+    {
+      "topic": "Ludwig - Mörderische Rätsel",
+      "title": "Das Baustellen-Rückwärts-Schachmatt",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/12/261206_2310_sendung_lwg/1/261206_2310_sendung_lwg_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 4
+    },
+    {
+      "topic": "Ludwig - Mörderische Rätsel",
+      "title": "Mord von Geisterhand",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/12/261213_2215_sendung_lwg/4/261213_2215_sendung_lwg_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 5
+    },
+    {
+      "topic": "Ludwig - Mörderische Rätsel",
+      "title": "Lucy, das blutige Messer und eine Leiche",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/12/261213_2310_sendung_lwg/3/261213_2310_sendung_lwg_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 6
+    },
+    {
+      "episode": null,
+      "title": "Die Insel ",
+      "season": null,
+      "topic": "Die Düsteren",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261021_2145_sendung_det/1/261021_2145_sendung_det_a1a2_2892k_p71v16.mp4"
+    },
+    {
+      "episode": null,
+      "title": "Der Andere",
+      "season": null,
+      "topic": "Die Düsteren",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261021_2225_sendung_det/1/261021_2225_sendung_det_a1a2_2892k_p71v16.mp4"
+    },
+    {
+      "episode": null,
+      "title": "Das Kind",
+      "season": null,
+      "topic": "Die Düsteren",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261021_2310_sendung_det/1/261021_2310_sendung_det_a1a2_2892k_p71v16.mp4"
+    },
+    {
+      "episode": null,
+      "title": "Die Toten ",
+      "season": null,
+      "topic": "Die Düsteren",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261021_2355_sendung_det/1/261021_2355_sendung_det_a1a2_2892k_p71v16.mp4"
+    },
+    {
+      "episode": null,
+      "title": "Die Begegnung ",
+      "season": null,
+      "topic": "Die Düsteren",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261022_0040_sendung_det/1/261022_0040_sendung_det_a1a2_2892k_p71v16.mp4"
+    },
+    {
+      "episode": null,
+      "title": "Das Leuchten ",
+      "season": null,
+      "topic": "Die Düsteren",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261022_0120_sendung_det/1/261022_0120_sendung_det_a1a2_2892k_p71v16.mp4"
+    },
+    {
+      "topic": "Schatzinseln im Pazifik – Leben mit dem Ozean",
+      "title": "Schatzinseln im Pazifik (1/2)",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/24/12/241228_schatzinseln_im_pazifik1/1/241228_schatzinseln_im_pazifik1_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "Schatzinseln im Pazifik – Leben mit dem Ozean",
+      "title": "Schatzinseln im Pazifik (2/2)",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/24/12/241228_schatzinseln_im_pazifik2/3/241228_schatzinseln_im_pazifik2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "topic": "My Ex",
+      "title": "Paul",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260506_2145_sendung_myx/1/260506_2145_sendung_myx_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "My Ex",
+      "title": "Nico",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260506_2230_sendung_myx/1/260506_2230_sendung_myx_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "episode": 3,
+      "title": "Rafael und Leonhard",
+      "season": 1,
+      "topic": "My Ex",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260513_2140_sendung_myx/1/260513_2140_sendung_myx_a1a2_2892k_p71v16.mp4"
+    },
+    {
+      "topic": "My Ex",
+      "title": "Tony und Eric",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260513_2225_sendung_myx/1/260513_2225_sendung_myx_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 4
+    },
+    {
+      "topic": "My Ex",
+      "title": "Maruan",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260520_2145_sendung_myx/1/260520_2145_sendung_myx_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 5
+    },
+    {
+      "topic": "My Ex",
+      "title": "Die Liebenden",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260520_2230_sendung_myx/1/260520_2230_sendung_myx_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 6
+    },
+    {
+      "episode": null,
+      "title": "Eine explosive Hochzeit",
+      "season": null,
+      "topic": "The Assassin",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_2215_sendung_asn/1/260914_2215_sendung_asn_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": null,
+      "title": "Eine multifunktionale Käsegabel",
+      "season": null,
+      "topic": "The Assassin",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_2305_sendung_asn/1/260914_2305_sendung_asn_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "topic": "The Assassin",
+      "title": "Ein praktischer Finger",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_1000_sendung_asn/1/260914_1000_sendung_asn_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
       "season": null,
       "episode": null
+    },
+    {
+      "topic": "The Assassin",
+      "title": "Eine feurige Pizza",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_1001_sendung_asn/1/260914_1001_sendung_asn_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "The Assassin",
+      "title": "Ein kotzgrüner Laptop",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_1002_sendung_asn/1/260914_1002_sendung_asn_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "The Assassin",
+      "title": "Eine vergiftete Wahrheit",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_1003_sendung_asn/1/260914_1003_sendung_asn_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Anthropozän",
+      "title": "Erde",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/20/03/200308_anthropozaen_erde_tex/4/200308_anthropozaen_erde_tex_4328k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "Anthropozän",
+      "title": "Luft",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/20/03/200315_anthropozaen_luft_tex/6/200315_anthropozaen_luft_tex_4328k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "topic": "Anthropozän",
+      "title": "Wasser",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/20/03/200322_anthropozaen_wasser_tex/4/200322_anthropozaen_wasser_tex_4328k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 3
     },
     {
       "topic": "Gnomes – Angriff der Killerzwerge",
@@ -253,49 +505,472 @@
       "episode": null
     },
     {
-      "topic": "FC Hollywood",
-      "title": "Das Duell",
+      "topic": "Der Schwarm",
+      "title": "Folge 1",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/12/241213_fchollywood_folge1_hol/5/241213_fchollywood_folge1_hol_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/02/230222_1001_sendung_swm/7/230222_1001_sendung_swm_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
       "season": 1,
       "episode": 1
     },
     {
-      "topic": "FC Hollywood",
-      "title": "Die Jagd",
+      "topic": "Der Schwarm",
+      "title": "Folge 2 ",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/25/01/250108_fchollywood_folge2_hol/1/250108_fchollywood_folge2_hol_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/02/230222_1002_sendung_swm/7/230222_1002_sendung_swm_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
       "season": 1,
       "episode": 2
     },
     {
-      "topic": "FC Hollywood",
-      "title": "Der Verrat",
+      "topic": "Der Schwarm",
+      "title": "Folge 3 ",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/12/241213_fchollywood_folge3_hol/1/241213_fchollywood_folge3_hol_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/02/230222_1003_sendung_swm/6/230222_1003_sendung_swm_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
       "season": 1,
       "episode": 3
     },
     {
-      "topic": "FC Hollywood",
-      "title": "Die Wutrede",
+      "topic": "Der Schwarm",
+      "title": "Folge 4 ",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/12/241213_fchollywood_folge4_hol/5/241213_fchollywood_folge4_hol_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230301_1004_sendung_swm/1/230301_1004_sendung_swm_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
       "season": 1,
       "episode": 4
     },
     {
-      "topic": "FC Hollywood",
-      "title": "Das Endspiel",
+      "topic": "Der Schwarm",
+      "title": "Folge 5 ",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/25/01/250102_fchollywood_folge5_hol/1/250102_fchollywood_folge5_hol_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230301_1005_sendung_swm/1/230301_1005_sendung_swm_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
       "season": 1,
       "episode": 5
+    },
+    {
+      "topic": "Der Schwarm",
+      "title": "Folge 6 ",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230301_1006_sendung_swm/1/230301_1006_sendung_swm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 6
+    },
+    {
+      "topic": "Der Schwarm",
+      "title": "Folge 7 ",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230308_1007_sendung_swm/1/230308_1007_sendung_swm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 7
+    },
+    {
+      "topic": "Der Schwarm",
+      "title": "Folge 8 ",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230308_1008_sendung_swm/2/230308_1008_sendung_swm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 8
+    },
+    {
+      "topic": "Kabul - Flucht aus der Hölle",
+      "title": "Überstürzter Rückzug",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260727_2215_sendung_kbl/1/260727_2215_sendung_kbl_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "Kabul - Flucht aus der Hölle",
+      "title": "Ein riskanter Plan",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260727_2305_sendung_kbl/1/260727_2305_sendung_kbl_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "topic": "Kabul - Flucht aus der Hölle",
+      "title": "Verhandlungssache",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260728_2315_sendung_kbl/1/260728_2315_sendung_kbl_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 3
+    },
+    {
+      "topic": "Kabul - Flucht aus der Hölle",
+      "title": "Ungewöhnliche Weggefährten",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260729_0005_sendung_kbl/1/260729_0005_sendung_kbl_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 4
+    },
+    {
+      "topic": "Kabul - Flucht aus der Hölle",
+      "title": "Alarmstufe Rot",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260729_2245_sendung_kbl/1/260729_2245_sendung_kbl_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 5
+    },
+    {
+      "topic": "Kabul - Flucht aus der Hölle",
+      "title": "Ungewisse Zukunft",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260729_2335_sendung_kbl/1/260729_2335_sendung_kbl_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 6
+    },
+    {
+      "topic": "Bloß nicht Liebe",
+      "title": "Bloß nicht Liebe",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260913_2015_sendung_sof/1/260913_2015_sendung_sof_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Frankfurt Bahnhofsviertel",
+      "title": "Der Kampf gegen Drogen",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0856_sendung_fbv/1/260612_0856_sendung_fbv_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "Frankfurt Bahnhofsviertel",
+      "title": "Rettung mit dem Nachtbus",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0857_sendung_fbv/1/260612_0857_sendung_fbv_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "topic": "Frankfurt Bahnhofsviertel",
+      "title": "Das harte Leben auf der Straße",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0858_sendung_fbv/1/260612_0858_sendung_fbv_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 3
+    },
+    {
+      "topic": "Frankfurt Bahnhofsviertel",
+      "title": "Strippen für den Lebenstraum",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0859_sendung_fbv/1/260612_0859_sendung_fbv_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 4
+    },
+    {
+      "topic": "Frankfurt Bahnhofsviertel",
+      "title": "Jagd auf skrupellose Freier",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0900_sendung_fbv/1/260612_0900_sendung_fbv_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 5
+    },
+    {
+      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
+      "title": "Ein grauenhafter Fund",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261018_2215_sendung_usm/1/261018_2215_sendung_usm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
+      "title": "Rätselhafte Bilder",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261018_2305_sendung_usm/1/261018_2305_sendung_usm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
+      "title": "Die schwarze Sau",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261025_2215_sendung_usm/1/261025_2215_sendung_usm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
+      "title": "Das Geständnis",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261025_2305_sendung_usm/1/261025_2305_sendung_usm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
+      "title": "Im Auge des Sturms",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/11/261101_2215_sendung_usm/1/261101_2215_sendung_usm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
+      "title": "Die Flut",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/11/261101_2300_sendung_usm/1/261101_2300_sendung_usm_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Serial Cleaner",
+      "title": "Kein Zurück",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260930_2145_sendung_scl/1/260930_2145_sendung_scl_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Serial Cleaner",
+      "title": "Die Mission ",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260930_2225_sendung_scl/1/260930_2225_sendung_scl_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Serial Cleaner",
+      "title": "Doppeltes Spiel",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261007_2145_sendung_scl/1/261007_2145_sendung_scl_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Serial Cleaner",
+      "title": "Absolute Stille ",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261007_2230_sendung_scl/1/261007_2230_sendung_scl_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Serial Cleaner",
+      "title": "Kollisionskurs ",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261014_2145_sendung_scl/1/261014_2145_sendung_scl_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Serial Cleaner",
+      "title": "Kettenreaktion",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261014_2230_sendung_scl/1/261014_2230_sendung_scl_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Concordia - Tödliche Utopie",
+      "title": "Der Mord ",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241020_2215_sendung_cia/1/241020_2215_sendung_cia_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "Concordia - Tödliche Utopie",
+      "title": "Der Verdacht",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241020_2300_sendung_cia/1/241020_2300_sendung_cia_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "topic": "Concordia - Tödliche Utopie",
+      "title": "Die Faceless ",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241020_2340_sendung_cia/1/241020_2340_sendung_cia_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 3
+    },
+    {
+      "topic": "Concordia - Tödliche Utopie",
+      "title": "Geheimnisse",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241021_2215_sendung_cia/1/241021_2215_sendung_cia_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 4
+    },
+    {
+      "topic": "Concordia - Tödliche Utopie",
+      "title": "Auf der Jagd",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241021_2300_sendung_cia/1/241021_2300_sendung_cia_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 5
+    },
+    {
+      "topic": "Concordia - Tödliche Utopie",
+      "title": "Kein Weg zurück",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241021_2340_sendung_cia/1/241021_2340_sendung_cia_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 6
+    },
+    {
+      "topic": "Back Up - Auf Streife mit der Ex ",
+      "title": "Ein Hai in Geldnot",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260802_2215_sendung_bcu/1/260802_2215_sendung_bcu_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Back Up - Auf Streife mit der Ex ",
+      "title": "Das Gesetz der Lieferkette",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260802_2305_sendung_bcu/1/260802_2305_sendung_bcu_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Back Up - Auf Streife mit der Ex ",
+      "title": "Das Rätsel der verschwundenen Pylonen",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260809_2215_sendung_bcu/1/260809_2215_sendung_bcu_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Back Up - Auf Streife mit der Ex ",
+      "title": "Fünf Frauen, eine Party und jede Menge Ärger",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260809_2305_sendung_bcu/1/260809_2305_sendung_bcu_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Back Up - Auf Streife mit der Ex ",
+      "title": "Die Liste",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260816_2215_sendung_bcu/3/260816_2215_sendung_bcu_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Back Up - Auf Streife mit der Ex ",
+      "title": "Big Trouble In Little Waitote",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260816_2305_sendung_bcu/3/260816_2305_sendung_bcu_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "The Chinese Dream - 24h junges China",
+      "title": "The Chinese Dream - 24h junges China: Ein Tag mit Paintboxern, Influencern und Millionären",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/01/250107_chinesedream1_ajo/1/250107_chinesedream1_ajo_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "The Chinese Dream - 24h junges China",
+      "title": "The Chinese Dream - 24h junges China: Eine Nacht mit Rockstars, Rebellen und Prinzessinnen",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/01/250108_chinesedream2_ajo/4/250108_chinesedream2_ajo_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "topic": "WAKE UP",
+      "title": "Schuld",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261028_2145_sendung_wak/1/261028_2145_sendung_wak_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "WAKE UP",
+      "title": "Bewusstsein",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261028_2225_sendung_wak/1/261028_2225_sendung_wak_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "WAKE UP",
+      "title": "Traveln",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/11/261104_2145_sendung_wak/1/261104_2145_sendung_wak_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "WAKE UP",
+      "title": "Leben",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/11/261104_2230_sendung_wak/1/261104_2230_sendung_wak_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "WAKE UP",
+      "title": "Allein",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/11/261111_2145_sendung_wak/1/261111_2145_sendung_wak_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "WAKE UP",
+      "title": "Atmen",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/11/261111_2230_sendung_wak/1/261111_2230_sendung_wak_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
     },
     {
       "topic": "Take the Money and Run",
@@ -350,6 +1025,240 @@
       "timestamp": 0,
       "season": 1,
       "episode": 6
+    },
+    {
+      "topic": "Die Abräumer",
+      "title": "Die Abräumer",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/07/260713_1000_sendung_fis/1/260713_1000_sendung_fis_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "Merz gegen Merz - Geständnisse",
+      "title": "Merz gegen Merz - Geständnisse",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260521_2015_sendung_fis/4/260521_2015_sendung_fis_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "The Tourist",
+      "title": "Im Tau von Lethes Flut",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/22/08/220822_2215_sendung_dia/2/220822_2215_sendung_dia_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "The Tourist",
+      "title": "Waiting for the Sun",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/22/08/220822_2310_sendung_dia/1/220822_2310_sendung_dia_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "episode": 3,
+      "title": "Lasciate ogni speranza",
+      "season": 1,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/22/08/220829_2300_sendung_dia/1/220829_2300_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 4,
+      "title": "Hüte dich vor dem Zorn des sanftmütigen Mannes",
+      "season": 1,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/22/08/220829_2355_sendung_dia/1/220829_2355_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 5,
+      "title": "Precious Memories",
+      "season": 1,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/22/09/220905_2300_sendung_dia/1/220905_2300_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 6,
+      "title": "Burrito, der Erlöser",
+      "season": 1,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/22/09/220905_2355_sendung_dia/1/220905_2355_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 1,
+      "title": "Iren sind menschlich",
+      "season": 2,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/06/240603_2215_sendung_dia/5/240603_2215_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 2,
+      "title": "Der Gang der Dinge",
+      "season": 2,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/06/240603_2315_sendung_dia/6/240603_2315_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 3,
+      "title": "Wurst und Musik",
+      "season": 2,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/06/240610_2300_sendung_dia/6/240610_2300_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 4,
+      "title": "Die Kinder von Lir",
+      "season": 2,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/06/240611_0000_sendung_dia/6/240611_0000_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 5,
+      "title": "In Morpheus' Fängen",
+      "season": 2,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/06/240617_2345_sendung_dia/7/240617_2345_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 6,
+      "title": "Der tantalidische Fluch",
+      "season": 2,
+      "topic": "The Tourist",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/06/240618_0045_sendung_dia/7/240618_0045_sendung_dia_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "topic": "München Beats",
+      "title": "Folge 1",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/08/260826_2015_sendung_mub/1/260826_2015_sendung_mub_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 1
+    },
+    {
+      "topic": "München Beats",
+      "title": "Folge 2",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/08/260826_2100_sendung_mub/1/260826_2100_sendung_mub_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 2
+    },
+    {
+      "topic": "München Beats",
+      "title": "Folge 3",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/08/260827_2015_sendung_mub/1/260827_2015_sendung_mub_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 3
+    },
+    {
+      "topic": "München Beats",
+      "title": "Folge 4",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/08/260827_2105_sendung_mub/1/260827_2105_sendung_mub_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": 1,
+      "episode": 4
+    },
+    {
+      "topic": "SPYON",
+      "title": "Der perfekte Spion",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1000_sendung_spn/1/260904_1000_sendung_spn_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "SPYON",
+      "title": "Die goldenen Regeln",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1001_sendung_spn/1/260904_1001_sendung_spn_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "SPYON",
+      "title": "Der erste Außeneinsatz",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1002_sendung_spn/1/260904_1002_sendung_spn_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "SPYON",
+      "title": "Die Kunst der Manipulation",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1003_sendung_spn/1/260904_1003_sendung_spn_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "SPYON",
+      "title": "Der tote Briefkasten",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1004_sendung_spn/1/260904_1004_sendung_spn_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "SPYON",
+      "title": "Die Lizenz zum Grillen",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1005_sendung_spn/1/260904_1005_sendung_spn_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "SPYON",
+      "title": "Die Undercover-Mission",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1006_sendung_spn/1/260904_1006_sendung_spn_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
+    },
+    {
+      "topic": "SPYON",
+      "title": "Die tödliche Simulation",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1007_sendung_spn/1/260904_1007_sendung_spn_a1a2_2892k_p71v16.mp4",
+      "timestamp": 0,
+      "season": null,
+      "episode": null
     },
     {
       "topic": "PUSH",
@@ -496,334 +1405,37 @@
       "episode": 10
     },
     {
-      "topic": "Anthropozän",
-      "title": "Erde",
+      "topic": "Ehrlich Brothers - Road to Las Vegas",
+      "title": "New Game - Im Schatten des Todesengels",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/20/03/200308_anthropozaen_erde_tex/4/200308_anthropozaen_erde_tex_4328k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/11/251129_folge1_ebv/1/251129_folge1_ebv_2892k_p71v16.mp4",
       "timestamp": 0,
       "season": 1,
       "episode": 1
     },
     {
-      "topic": "Anthropozän",
-      "title": "Luft",
+      "topic": "Ehrlich Brothers - Road to Las Vegas",
+      "title": "Under Pressure - Feuer in Washington, D.C.",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/20/03/200315_anthropozaen_luft_tex/6/200315_anthropozaen_luft_tex_4328k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/12/251206_folge2_ebv/1/251206_folge2_ebv_2892k_p71v16.mp4",
       "timestamp": 0,
       "season": 1,
       "episode": 2
     },
     {
-      "topic": "Anthropozän",
-      "title": "Wasser",
+      "topic": "Ehrlich Brothers - Road to Las Vegas",
+      "title": "Viva Las Vegas - All in?!",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/20/03/200322_anthropozaen_wasser_tex/4/200322_anthropozaen_wasser_tex_4328k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/12/251213_folge3_ebv/1/251213_folge3_ebv_2892k_p71v16.mp4",
       "timestamp": 0,
       "season": 1,
       "episode": 3
     },
     {
-      "topic": "Zwei am Zug",
-      "title": "Zwei am Zug",
+      "topic": "Mission Pinguin – Mit dem Segelboot in die Antarktis",
+      "title": "Mission Pinguin – Mit dem Segelboot in die Antarktis",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260517_2015_sendung_sof/1/260517_2015_sendung_sof_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "SPYON",
-      "title": "Der perfekte Spion",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1000_sendung_spn/1/260904_1000_sendung_spn_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "SPYON",
-      "title": "Die goldenen Regeln",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1001_sendung_spn/1/260904_1001_sendung_spn_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "SPYON",
-      "title": "Der erste Außeneinsatz",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1002_sendung_spn/1/260904_1002_sendung_spn_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "SPYON",
-      "title": "Die Kunst der Manipulation",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1003_sendung_spn/1/260904_1003_sendung_spn_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "SPYON",
-      "title": "Der tote Briefkasten",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1004_sendung_spn/1/260904_1004_sendung_spn_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "SPYON",
-      "title": "Die Lizenz zum Grillen",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1005_sendung_spn/1/260904_1005_sendung_spn_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "SPYON",
-      "title": "Die Undercover-Mission",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1006_sendung_spn/1/260904_1006_sendung_spn_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "SPYON",
-      "title": "Die tödliche Simulation",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260904_1007_sendung_spn/1/260904_1007_sendung_spn_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Merz gegen Merz - Geständnisse",
-      "title": "Merz gegen Merz - Geständnisse",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260521_2015_sendung_fis/4/260521_2015_sendung_fis_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
-      "title": "Ein grauenhafter Fund",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261018_2215_sendung_usm/1/261018_2215_sendung_usm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
-      "title": "Rätselhafte Bilder",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261018_2305_sendung_usm/1/261018_2305_sendung_usm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
-      "title": "Die schwarze Sau",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261025_2215_sendung_usm/1/261025_2215_sendung_usm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
-      "title": "Das Geständnis",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261025_2305_sendung_usm/1/261025_2305_sendung_usm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
-      "title": "Im Auge des Sturms",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/11/261101_2215_sendung_usm/1/261101_2215_sendung_usm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Under Salt Marsh - Tod in den Salzwiesen",
-      "title": "Die Flut",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/11/261101_2300_sendung_usm/1/261101_2300_sendung_usm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Schatzinseln im Pazifik – Leben mit dem Ozean",
-      "title": "Schatzinseln im Pazifik (1/2)",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/24/12/241228_schatzinseln_im_pazifik1/1/241228_schatzinseln_im_pazifik1_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "Schatzinseln im Pazifik – Leben mit dem Ozean",
-      "title": "Schatzinseln im Pazifik (2/2)",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/24/12/241228_schatzinseln_im_pazifik2/3/241228_schatzinseln_im_pazifik2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "Frankfurt Bahnhofsviertel",
-      "title": "Der Kampf gegen Drogen",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0856_sendung_fbv/1/260612_0856_sendung_fbv_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "Frankfurt Bahnhofsviertel",
-      "title": "Rettung mit dem Nachtbus",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0857_sendung_fbv/1/260612_0857_sendung_fbv_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "Frankfurt Bahnhofsviertel",
-      "title": "Das harte Leben auf der Straße",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0858_sendung_fbv/1/260612_0858_sendung_fbv_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 3
-    },
-    {
-      "topic": "Frankfurt Bahnhofsviertel",
-      "title": "Strippen für den Lebenstraum",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0859_sendung_fbv/1/260612_0859_sendung_fbv_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 4
-    },
-    {
-      "topic": "Frankfurt Bahnhofsviertel",
-      "title": "Jagd auf skrupellose Freier",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/06/260612_0900_sendung_fbv/1/260612_0900_sendung_fbv_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 5
-    },
-    {
-      "topic": "My Ex",
-      "title": "Paul",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260506_2145_sendung_myx/1/260506_2145_sendung_myx_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "My Ex",
-      "title": "Nico",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260506_2230_sendung_myx/1/260506_2230_sendung_myx_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "My Ex",
-      "title": "Tony und Eric",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260513_2225_sendung_myx/1/260513_2225_sendung_myx_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 4
-    },
-    {
-      "topic": "My Ex",
-      "title": "Maruan",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260520_2145_sendung_myx/1/260520_2145_sendung_myx_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 5
-    },
-    {
-      "topic": "My Ex",
-      "title": "Die Liebenden",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260520_2230_sendung_myx/1/260520_2230_sendung_myx_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 6
-    },
-    {
-      "topic": "Serial Cleaner",
-      "title": "Kein Zurück",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260930_2145_sendung_scl/1/260930_2145_sendung_scl_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Serial Cleaner",
-      "title": "Die Mission ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260930_2225_sendung_scl/1/260930_2225_sendung_scl_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Serial Cleaner",
-      "title": "Doppeltes Spiel",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261007_2145_sendung_scl/1/261007_2145_sendung_scl_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Serial Cleaner",
-      "title": "Absolute Stille ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261007_2230_sendung_scl/1/261007_2230_sendung_scl_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Serial Cleaner",
-      "title": "Kollisionskurs ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261014_2145_sendung_scl/1/261014_2145_sendung_scl_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Serial Cleaner",
-      "title": "Kettenreaktion",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/10/261014_2230_sendung_scl/1/261014_2230_sendung_scl_a1a2_2892k_p71v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/11/261108_1625_missionpinguin_dok/1/261108_1625_missionpinguin_dok_4692k_p72v16.mp4",
       "timestamp": 0,
       "season": null,
       "episode": null
@@ -1045,132 +1657,6 @@
       "episode": 24
     },
     {
-      "topic": "The Tourist",
-      "title": "Im Tau von Lethes Flut",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/22/08/220822_2215_sendung_dia/2/220822_2215_sendung_dia_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "The Tourist",
-      "title": "Waiting for the Sun",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/22/08/220822_2310_sendung_dia/1/220822_2310_sendung_dia_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "München Beats",
-      "title": "Folge 1",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/08/260826_2015_sendung_mub/1/260826_2015_sendung_mub_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "München Beats",
-      "title": "Folge 2",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/08/260826_2100_sendung_mub/1/260826_2100_sendung_mub_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "München Beats",
-      "title": "Folge 3",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/08/260827_2015_sendung_mub/1/260827_2015_sendung_mub_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 3
-    },
-    {
-      "topic": "München Beats",
-      "title": "Folge 4",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/08/260827_2105_sendung_mub/1/260827_2105_sendung_mub_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 4
-    },
-    {
-      "topic": "Back Up - Auf Streife mit der Ex ",
-      "title": "Ein Hai in Geldnot",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260802_2215_sendung_bcu/1/260802_2215_sendung_bcu_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Back Up - Auf Streife mit der Ex ",
-      "title": "Das Gesetz der Lieferkette",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260802_2305_sendung_bcu/1/260802_2305_sendung_bcu_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Back Up - Auf Streife mit der Ex ",
-      "title": "Das Rätsel der verschwundenen Pylonen",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260809_2215_sendung_bcu/1/260809_2215_sendung_bcu_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Back Up - Auf Streife mit der Ex ",
-      "title": "Fünf Frauen, eine Party und jede Menge Ärger",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260809_2305_sendung_bcu/1/260809_2305_sendung_bcu_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Back Up - Auf Streife mit der Ex ",
-      "title": "Die Liste",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260816_2215_sendung_bcu/3/260816_2215_sendung_bcu_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Back Up - Auf Streife mit der Ex ",
-      "title": "Big Trouble In Little Waitote",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/08/260816_2305_sendung_bcu/3/260816_2305_sendung_bcu_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "The Chinese Dream - 24h junges China",
-      "title": "The Chinese Dream - 24h junges China: Ein Tag mit Paintboxern, Influencern und Millionären",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/01/250107_chinesedream1_ajo/1/250107_chinesedream1_ajo_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "The Chinese Dream - 24h junges China",
-      "title": "The Chinese Dream - 24h junges China: Eine Nacht mit Rockstars, Rebellen und Prinzessinnen",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/01/250108_chinesedream2_ajo/4/250108_chinesedream2_ajo_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
       "topic": "Plötzlich Schwester",
       "title": "Plötzlich Schwester",
       "web_url": "",
@@ -1178,195 +1664,6 @@
       "timestamp": 0,
       "season": null,
       "episode": null
-    },
-    {
-      "topic": "Bloß nicht Liebe",
-      "title": "Bloß nicht Liebe",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/09/260913_2015_sendung_sof/1/260913_2015_sendung_sof_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Kabul - Flucht aus der Hölle",
-      "title": "Überstürzter Rückzug",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260727_2215_sendung_kbl/1/260727_2215_sendung_kbl_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "Kabul - Flucht aus der Hölle",
-      "title": "Ein riskanter Plan",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260727_2305_sendung_kbl/1/260727_2305_sendung_kbl_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "Kabul - Flucht aus der Hölle",
-      "title": "Verhandlungssache",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260728_2315_sendung_kbl/1/260728_2315_sendung_kbl_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 3
-    },
-    {
-      "topic": "Kabul - Flucht aus der Hölle",
-      "title": "Ungewöhnliche Weggefährten",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260729_0005_sendung_kbl/1/260729_0005_sendung_kbl_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 4
-    },
-    {
-      "topic": "Kabul - Flucht aus der Hölle",
-      "title": "Alarmstufe Rot",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260729_2245_sendung_kbl/1/260729_2245_sendung_kbl_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 5
-    },
-    {
-      "topic": "Kabul - Flucht aus der Hölle",
-      "title": "Ungewisse Zukunft",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/07/260729_2335_sendung_kbl/1/260729_2335_sendung_kbl_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 6
-    },
-    {
-      "topic": "Concordia - Tödliche Utopie",
-      "title": "Der Mord ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241020_2215_sendung_cia/1/241020_2215_sendung_cia_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "Concordia - Tödliche Utopie",
-      "title": "Der Verdacht",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241020_2300_sendung_cia/1/241020_2300_sendung_cia_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "Concordia - Tödliche Utopie",
-      "title": "Die Faceless ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241020_2340_sendung_cia/1/241020_2340_sendung_cia_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 3
-    },
-    {
-      "topic": "Concordia - Tödliche Utopie",
-      "title": "Geheimnisse",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241021_2215_sendung_cia/1/241021_2215_sendung_cia_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 4
-    },
-    {
-      "topic": "Concordia - Tödliche Utopie",
-      "title": "Auf der Jagd",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241021_2300_sendung_cia/1/241021_2300_sendung_cia_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 5
-    },
-    {
-      "topic": "Concordia - Tödliche Utopie",
-      "title": "Kein Weg zurück",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241021_2340_sendung_cia/1/241021_2340_sendung_cia_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 6
-    },
-    {
-      "topic": "Der Schwarm",
-      "title": "Folge 1",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/02/230222_1001_sendung_swm/7/230222_1001_sendung_swm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "Der Schwarm",
-      "title": "Folge 2 ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/02/230222_1002_sendung_swm/7/230222_1002_sendung_swm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "Der Schwarm",
-      "title": "Folge 3 ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/02/230222_1003_sendung_swm/6/230222_1003_sendung_swm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 3
-    },
-    {
-      "topic": "Der Schwarm",
-      "title": "Folge 4 ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230301_1004_sendung_swm/1/230301_1004_sendung_swm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 4
-    },
-    {
-      "topic": "Der Schwarm",
-      "title": "Folge 5 ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230301_1005_sendung_swm/1/230301_1005_sendung_swm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 5
-    },
-    {
-      "topic": "Der Schwarm",
-      "title": "Folge 6 ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230301_1006_sendung_swm/1/230301_1006_sendung_swm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 6
-    },
-    {
-      "topic": "Der Schwarm",
-      "title": "Folge 7 ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230308_1007_sendung_swm/1/230308_1007_sendung_swm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 7
-    },
-    {
-      "topic": "Der Schwarm",
-      "title": "Folge 8 ",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/23/03/230308_1008_sendung_swm/2/230308_1008_sendung_swm_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 8
     },
     {
       "topic": "Der Herr der Ringe: Die Ringe der Macht",
@@ -1414,6 +1711,15 @@
       "episode": 5
     },
     {
+      "episode": 6,
+      "title": "Udûn",
+      "season": 1,
+      "topic": "Der Herr der Ringe: Die Ringe der Macht",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/25/11/251104_2220_sendung_rin/1/251104_2220_sendung_rin_a1a2_4692k_p72v16.mp4"
+    },
+    {
       "topic": "Der Herr der Ringe: Die Ringe der Macht",
       "title": "Das Auge",
       "web_url": "",
@@ -1430,6 +1736,15 @@
       "timestamp": 0,
       "season": 1,
       "episode": 8
+    },
+    {
+      "episode": 1,
+      "title": "Elbenkönige hoch im Licht",
+      "season": 2,
+      "topic": "Der Herr der Ringe: Die Ringe der Macht",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/25/11/251105_2220_sendung_rin/1/251105_2220_sendung_rin_a1a2_4692k_p72v16.mp4"
     },
     {
       "topic": "Der Herr der Ringe: Die Ringe der Macht",
@@ -1477,58 +1792,76 @@
       "episode": 6
     },
     {
-      "topic": "The Assassin",
-      "title": "Eine multifunktionale Käsegabel",
+      "episode": 7,
+      "title": "Ewig dem Tode verfallen",
+      "season": 2,
+      "topic": "Der Herr der Ringe: Die Ringe der Macht",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_2305_sendung_asn/1/260914_2305_sendung_asn_a1a2_4692k_p72v16.mp4",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/25/11/251107_2205_sendung_rin/1/251107_2205_sendung_rin_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "episode": 8,
+      "title": "Schatten und Flammen",
+      "season": 2,
+      "topic": "Der Herr der Ringe: Die Ringe der Macht",
+      "web_url": "",
+      "timestamp": 0,
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/25/11/251107_2310_sendung_rin/1/251107_2310_sendung_rin_a1a2_4692k_p72v16.mp4"
+    },
+    {
+      "topic": "Zwei am Zug",
+      "title": "Zwei am Zug",
+      "web_url": "",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/05/260517_2015_sendung_sof/1/260517_2015_sendung_sof_a1a2_2892k_p71v16.mp4",
       "timestamp": 0,
       "season": null,
       "episode": null
     },
     {
-      "topic": "The Assassin",
-      "title": "Ein praktischer Finger",
+      "topic": "FC Hollywood",
+      "title": "Das Duell",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_1000_sendung_asn/1/260914_1000_sendung_asn_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/12/241213_fchollywood_folge1_hol/5/241213_fchollywood_folge1_hol_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
-      "season": null,
-      "episode": null
+      "season": 1,
+      "episode": 1
     },
     {
-      "topic": "The Assassin",
-      "title": "Eine feurige Pizza",
+      "topic": "FC Hollywood",
+      "title": "Die Jagd",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_1001_sendung_asn/1/260914_1001_sendung_asn_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/25/01/250108_fchollywood_folge2_hol/1/250108_fchollywood_folge2_hol_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
-      "season": null,
-      "episode": null
+      "season": 1,
+      "episode": 2
     },
     {
-      "topic": "The Assassin",
-      "title": "Ein kotzgrüner Laptop",
+      "topic": "FC Hollywood",
+      "title": "Der Verrat",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_1002_sendung_asn/1/260914_1002_sendung_asn_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/12/241213_fchollywood_folge3_hol/1/241213_fchollywood_folge3_hol_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
-      "season": null,
-      "episode": null
+      "season": 1,
+      "episode": 3
     },
     {
-      "topic": "The Assassin",
-      "title": "Eine vergiftete Wahrheit",
+      "topic": "FC Hollywood",
+      "title": "Die Wutrede",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/09/260914_1003_sendung_asn/1/260914_1003_sendung_asn_a1a2_4692k_p72v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/12/241213_fchollywood_folge4_hol/5/241213_fchollywood_folge4_hol_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
-      "season": null,
-      "episode": null
+      "season": 1,
+      "episode": 4
     },
     {
-      "topic": "Die Düsteren",
-      "title": "Die Insel ",
+      "topic": "FC Hollywood",
+      "title": "Das Endspiel",
       "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/26/10/261021_2145_sendung_det/1/261021_2145_sendung_det_a1a2_2892k_p71v16.mp4",
+      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/25/01/250102_fchollywood_folge5_hol/1/250102_fchollywood_folge5_hol_a1a2_4692k_p72v16.mp4",
       "timestamp": 0,
-      "season": null,
-      "episode": null
+      "season": 1,
+      "episode": 5
     },
     {
       "topic": "Eine Wingwoman verliebt sich nicht",
@@ -1538,114 +1871,6 @@
       "timestamp": 0,
       "season": null,
       "episode": null
-    },
-    {
-      "topic": "Detective Grace",
-      "title": "Stirb ewig",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/22/11/221113_2215_sendung_drg/1/221113_2215_sendung_drg_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "Detective Grace",
-      "title": "Nicht tot genug",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/04/240421_2215_sendung_drg/1/240421_2215_sendung_drg_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 2,
-      "episode": 1
-    },
-    {
-      "topic": "Detective Grace",
-      "title": "So gut wie tot",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/04/240428_2215_sendung_drg/1/240428_2215_sendung_drg_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 2,
-      "episode": 2
-    },
-    {
-      "topic": "Detective Grace",
-      "title": "Und morgen bist du tot",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/05/240505_2215_sendung_drg/1/240505_2215_sendung_drg_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 2,
-      "episode": 3
-    },
-    {
-      "topic": "Detective Grace",
-      "title": "Du sollst nicht sterben",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/09/240922_2215_sendung_drg/1/240922_2215_sendung_drg_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 3,
-      "episode": 1
-    },
-    {
-      "topic": "Detective Grace",
-      "title": "Rigor Mortis",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/09/240929_2215_sendung_drg/1/240929_2215_sendung_drg_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 3,
-      "episode": 2
-    },
-    {
-      "topic": "Detective Grace",
-      "title": "Mörderische Obsession",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/dach/zdf/24/10/241006_2215_sendung_drg/1/241006_2215_sendung_drg_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 3,
-      "episode": 3
-    },
-    {
-      "topic": "Detective Grace",
-      "title": "Deine Liebe ist der Tod",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/de/zdf/25/08/250803_2215_sendung_drg/1/250803_2215_sendung_drg_a1a2_4692k_p72v16.mp4",
-      "timestamp": 0,
-      "season": 4,
-      "episode": 4
-    },
-    {
-      "topic": "Die Abräumer",
-      "title": "Die Abräumer",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/26/07/260713_1000_sendung_fis/1/260713_1000_sendung_fis_a1a2_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": null,
-      "episode": null
-    },
-    {
-      "topic": "Ehrlich Brothers - Road to Las Vegas",
-      "title": "New Game - Im Schatten des Todesengels",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/11/251129_folge1_ebv/1/251129_folge1_ebv_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 1
-    },
-    {
-      "topic": "Ehrlich Brothers - Road to Las Vegas",
-      "title": "Under Pressure - Feuer in Washington, D.C.",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/12/251206_folge2_ebv/1/251206_folge2_ebv_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 2
-    },
-    {
-      "topic": "Ehrlich Brothers - Road to Las Vegas",
-      "title": "Viva Las Vegas - All in?!",
-      "web_url": "",
-      "uhd_url": "https://nrodlzdf-a.akamaihd.net/none/zdf/25/12/251213_folge3_ebv/1/251213_folge3_ebv_2892k_p71v16.mp4",
-      "timestamp": 0,
-      "season": 1,
-      "episode": 3
     }
   ],
   "no_hdr_topics": []
