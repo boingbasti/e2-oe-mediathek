@@ -8,7 +8,7 @@ import struct
 import io
 
 PLUGIN_NAME = "enigma2-plugin-extensions-oemediathek"
-VERSION = "2.0.1"
+VERSION = "2.0.2"
 ARCHITECTURE = "all"
 MAINTAINER = "saufsoldat"
 HOMEPAGE = "https://github.com/boingbasti/e2-oe-mediathek"
