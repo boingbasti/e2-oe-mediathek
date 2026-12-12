@@ -798,12 +798,25 @@ def _serve_playlist_via_http(content):
         data = content.encode('utf-8') if isinstance(content, str) else content
 
         class _Handler(BaseHTTPRequestHandler):
+            # Begrenzt, wie lange EINE einzelne Verbindung blockieren darf (z.B.
+            # eine Probe-Verbindung, die oeffnet aber nie etwas sendet) - sonst
+            # koennte so eine Verbindung die ganze Bedienschleife unten
+            # aufbrauchen, bevor die echte Anfrage von exteplayer3 ueberhaupt
+            # ankommt (BaseHTTPRequestHandler faengt socket.timeout bereits
+            # selbst ab und schliesst die Verbindung sauber).
+            timeout = 5
             def do_GET(self):
                 _log("_serve_playlist_via_http: GET erhalten von " + str(self.client_address))
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/vnd.apple.mpegurl')
+                self.send_header('Content-Length', str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
+            def do_HEAD(self):
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/vnd.apple.mpegurl')
+                self.send_header('Content-Length', str(len(data)))
+                self.end_headers()
             def log_message(self, *args):
                 pass
 
