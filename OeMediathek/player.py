@@ -2,7 +2,6 @@
 # player.py
 # Startet einen Stream im angepassten Enigma2-Mediaplayer
 
-import hashlib
 import io
 import os
 import re
@@ -368,15 +367,6 @@ def black_background_ref():
     sie zu verdecken."""
     path = _BLACK_BACKGROUND_VIDEO.encode("utf-8") if isinstance(_BLACK_BACKGROUND_VIDEO, str) else _BLACK_BACKGROUND_VIDEO
     return eServiceReference(4097, 0, path)
-
-
-def _tmp_playlist_path(master_url):
-    """Eindeutiger Dateiname pro Stream-URL, damit alte exteplayer3-Versionen
-    (hls_explorer) zwei verschiedene Sender nicht ueber denselben file://-Pfad
-    verwechseln und gecachte Sub-Streams des vorherigen Senders weiterspielen."""
-    url_bytes = master_url.encode("utf-8") if isinstance(master_url, str) else master_url
-    h = hashlib.md5(url_bytes).hexdigest()[:12]
-    return _TMP_DIR + "/live_" + h + ".m3u8"
 
 
 def _has_serviceapp():
@@ -842,8 +832,11 @@ def _build_single_quality_playlist(master_url):
     Laedt die HLS-Master-Playlist, waehlt die beste Variante und gibt eine
     modifizierte Playlist zurueck, die nur diese eine Variante enthaelt
     (kein ABR-Wechsel) aber alle Audio-Tracks behaelt.
-    Bei exteplayer3 >= v181 wird die Playlist per localhost-HTTP bereitgestellt,
-    da file:// nicht unterstuetzt wird. Sonst wird sie nach /tmp/ geschrieben.
+    Die Playlist wird immer per localhost-HTTP bereitgestellt, nicht ueber
+    file://: ob file:// funktioniert, haengt nicht zuverlaessig an der
+    exteplayer3-Versionsnummer, sondern am jeweils mitgelieferten ffmpeg
+    (verschiedene Feed-Builds fuer unterschiedliche VTi-Versionen bringen
+    unterschiedliches ffmpeg mit, auch bei aehnlich niedrigen Versionsnummern).
     Gibt master_url zurueck bei Fehler.
     """
     _log("build_single_quality_playlist: master_url=" + str(master_url))
@@ -920,21 +913,10 @@ def _build_single_quality_playlist(master_url):
 
         playlist = '\n'.join(out)
 
-        if _has_new_exteplayer3():
-            # v181: file:// funktioniert nicht, stattdessen localhost HTTP
-            http_url = _serve_playlist_via_http(playlist)
-            _log("build_single_quality_playlist: serviere via HTTP " + str(http_url))
-            if http_url:
-                return http_url
-        else:
-            if not os.path.isdir(_TMP_DIR):
-                os.makedirs(_TMP_DIR)
-            tmp_path = _tmp_playlist_path(master_url)
-            playlist_bytes = playlist.encode('utf-8') if not isinstance(playlist, bytes) else playlist
-            with open(tmp_path, 'wb') as f:
-                f.write(playlist_bytes)
-            _log("build_single_quality_playlist: serviere via Datei " + tmp_path)
-            return 'file://' + tmp_path
+        http_url = _serve_playlist_via_http(playlist)
+        _log("build_single_quality_playlist: serviere via HTTP " + str(http_url))
+        if http_url:
+            return http_url
 
     except Exception as e:
         _log("build_single_quality_playlist: Fehler " + str(e) + " -> master_url unveraendert")
