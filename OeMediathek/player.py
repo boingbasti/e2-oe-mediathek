@@ -799,6 +799,7 @@ def _serve_playlist_via_http(content):
 
         class _Handler(BaseHTTPRequestHandler):
             def do_GET(self):
+                _log("_serve_playlist_via_http: GET erhalten von " + str(self.client_address))
                 self.send_response(200)
                 self.send_header('Content-Type', 'application/vnd.apple.mpegurl')
                 self.end_headers()
@@ -815,10 +816,27 @@ def _serve_playlist_via_http(content):
         # "Connection refused" ohne jeden Fehler im Log, Stream startet
         # einfach nicht (gemeldet von einem User mit altem serviceapp.so + neuem
         # exteplayer3 v181+, dieser Zweig servierte bisher nur 5s lang).
+        # Ausserdem (per strace bestaetigt): ServiceApp oeffnet vor dem
+        # eigentlichen exteplayer3-Start selbst kurz eine Probe-Verbindung zum
+        # lokalen Proxy. Ein Server, der nur GENAU EINEN Request bedient, haette
+        # diesen Slot schon an die Probe verloren, die echte Anfrage von
+        # exteplayer3 liefe dann ins Leere - deshalb unten die Schleife statt
+        # eines einzelnen handle_request()-Aufrufs.
         server.timeout = 20.0
         port = server.server_address[1]
 
-        t = threading.Thread(target=lambda: (server.handle_request(), server.server_close()))
+        def _run():
+            import time
+            deadline = time.time() + server.timeout
+            while time.time() < deadline:
+                try:
+                    server.handle_request()
+                except Exception:
+                    break
+            _log("_serve_playlist_via_http: Zeitfenster von " + str(server.timeout) + "s ausgeschoepft oder Fehler, Server beendet")
+            server.server_close()
+
+        t = threading.Thread(target=_run)
         t.daemon = True
         t.start()
 

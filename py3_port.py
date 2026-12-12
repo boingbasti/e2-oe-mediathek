@@ -298,38 +298,6 @@ _BLACK_BG_OLD = '''    path = _BLACK_BACKGROUND_VIDEO.encode("utf-8") if isinsta
 _BLACK_BG_NEW = '''    path = _BLACK_BACKGROUND_VIDEO
     return eServiceReference(4097, 0, path)'''
 
-# Live-Stream-Blocker (per strace bestaetigt): das native ServiceApp
-# oeffnet vor dem eigentlichen exteplayer3-Start selbst kurz eine
-# Probe-Verbindung zum lokalen Playlist-Proxy. Der
-# alte Server bediente per handle_request() aber nur GENAU EINEN Request und
-# schloss danach - die Probe-Verbindung verbrauchte den einzigen Slot, die
-# echte Anfrage von exteplayer3 (Sekunden spaeter) lief ins Leere
-# ("Connection refused", kein Fehler im eigenen Log). Fix: mehrere Requests
-# bedienen, bis das Zeitfenster ausgeschoepft ist.
-_HTTP_SERVER_OLD = '''        server.timeout = 20.0
-        port = server.server_address[1]
-
-        t = threading.Thread(target=lambda: (server.handle_request(), server.server_close()))
-        t.daemon = True
-        t.start()'''
-
-_HTTP_SERVER_NEW = '''        server.timeout = 20.0
-        port = server.server_address[1]
-
-        def _serve():
-            import time as _time
-            deadline = _time.time() + server.timeout
-            while _time.time() < deadline:
-                try:
-                    server.handle_request()
-                except Exception:
-                    break
-            server.server_close()
-
-        t = threading.Thread(target=_serve)
-        t.daemon = True
-        t.start()'''
-
 # Downloader.filepath wird bewusst als bytes gebaut (fuer Python 2 korrekt,
 # vermeidet Locale-Encoding-Probleme bei os-Funktionen). plugin.py's
 # _bg_download_done() ruft darauf aber fp.lower().endswith(".mp4") auf - ein
@@ -624,7 +592,6 @@ def main():
     _patch(os.path.join(DST, "player.py"), _URL_ENCODE_OLD, _URL_ENCODE_NEW)
     _patch(os.path.join(DST, "player.py"), _OFFLINE_REF_OLD, _OFFLINE_REF_NEW)
     _patch(os.path.join(DST, "player.py"), _BLACK_BG_OLD, _BLACK_BG_NEW)
-    _patch(os.path.join(DST, "player.py"), _HTTP_SERVER_OLD, _HTTP_SERVER_NEW)
     _patch(os.path.join(DST, "downloader.py"), _FILEPATH_OLD, _FILEPATH_NEW)
     _patch(os.path.join(DST, "downloader.py"), _ORF_FP_OLD, _ORF_FP_NEW)
     _patch(os.path.join(DST, "downloader.py"), _CMAF_FP_OLD, _CMAF_FP_NEW)
