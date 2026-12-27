@@ -821,6 +821,42 @@ def _fav_group_key(gname, channel):
     return prefix + gname
 
 
+def _tmdb_opener():
+    """Funktion (session, suchbegriff) zum Oeffnen des separat installierten
+    TMDb-Plugins oder None. Enigma2 laedt dessen Module beim Start, ein eigener
+    Import ist daher nicht noetig. VTi und OpenATV haben unterschiedliche
+    Plugins unter demselben Namen: OpenATV bietet open_search() in plugin.py,
+    die VTi-Variante den Bildschirm tmdbScreen (Modus 2 = Suche nach Text)."""
+    import sys
+    open_search = getattr(sys.modules.get("Plugins.Extensions.tmdb.plugin"), "open_search", None)
+    if open_search:
+        return lambda session, query: open_search(session, query, "")
+    screen = getattr(sys.modules.get("Plugins.Extensions.tmdb.tmdb"), "tmdbScreen", None)
+    if screen:
+        return lambda session, query: session.open(screen, query, 2)
+    return None
+
+
+def _tmdb_query(name, channel=b""):
+    """Bereinigt einen Sendungs- oder Folgentitel fuer die TMDb-Suche:
+    Sender-Praefix ("ZDF: ..."), Klammerzusaetze am Ende ("(2019)",
+    "(Audiodeskription)", "(S01/E02)") und Gattungsangaben wie
+    "Film: ..." oder "... - Spielfilm, USA 2016" fallen weg."""
+    import re
+    name = _b(name)
+    if channel:
+        prefix = _b(_channel_display_name(channel)) + _b(": ")
+        if name.startswith(prefix):
+            name = name[len(prefix):]
+    text = name.decode("utf-8", "replace") if isinstance(name, bytes) else name
+    flags = re.UNICODE | re.IGNORECASE
+    clean = re.sub(r'(\s*\([^()]*\))+\s*$', '', text)
+    clean = re.sub(r'\s\W\s+\w*film\b,.*$', '', clean, flags=flags)
+    clean = re.sub(r'\W+(mit\s+)?(Audiodeskription|Geb\w+rdensprache)\s*$', '', clean, flags=flags)
+    clean = re.sub(r'^\s*(Trailer|\w*film):\s+', '', clean, flags=flags).strip()
+    return _b(clean or text)
+
+
 def _episode_label(title_bytes, topic_bytes=None, watched=False, season=None, episode=None, channel_bytes=None):
     """
     Gibt einen Listeneintrag zurueck. Falls der Titel (SXX/EYY) enthaelt,
@@ -3708,8 +3744,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                 '<widget name="hint_yellow" position="826,960" size="292,100" font="Regular;32" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
                 '<eLabel position="1158,980" size="8,60" backgroundColor="#1A0044DD" zPosition="2"/>'
                 '<widget name="hint_blue" position="1176,960" size="242,100" font="Regular;32" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
-                '<widget name="hint_info" position="1468,960" size="220,100" font="Regular;26" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
-                '<widget name="hint_page" position="1698,960" size="172,100" font="Regular;32" halign="right" valign="center" foregroundColor="#888888" backgroundColor="#1A000000" transparent="1"/>'
+                '<widget name="hint_info" position="1440,960" size="190,100" font="Regular;26" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
+                '<widget name="hint_page" position="1635,960" size="235,100" font="Regular;32" halign="right" valign="center" foregroundColor="#888888" backgroundColor="#1A000000" transparent="1"/>'
                 '</screen>'
             )
         else:
@@ -3736,8 +3772,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                 '<widget name="hint_yellow" position="548,634" size="195,60" font="Regular;21" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
                 '<eLabel position="772,649" size="5,30" backgroundColor="#1A0044DD" zPosition="2"/>'
                 '<widget name="hint_blue" position="781,634" size="161,60" font="Regular;21" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
-                '<widget name="hint_info" position="978,634" size="147,60" font="Regular;17" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
-                '<widget name="hint_page" position="1132,634" size="118,60" font="Regular;21" halign="right" valign="center" foregroundColor="#888888" backgroundColor="#1A000000" transparent="1"/>'
+                '<widget name="hint_info" position="960,634" size="125,60" font="Regular;17" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
+                '<widget name="hint_page" position="1090,634" size="160,60" font="Regular;21" halign="right" valign="center" foregroundColor="#888888" backgroundColor="#1A000000" transparent="1"/>'
                 '</screen>'
             )
 
@@ -4340,7 +4376,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                 self._fav_update_hints()
                 self._update_blue_hint()
 
-        self["hint_info"].setText(_b(""))
+        self["hint_info"].setText(_b(self._group_menu_hint()))
         self._update_page_hint()
         pos = self.cur_group_idx if restore_pos and self.cur_group_idx is not None else 0
         scroll = self.cur_group_scroll if restore_pos and self.cur_group_idx is not None else None
@@ -4583,7 +4619,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         self["status_label"].setText(_b("%d Sendungen" % len(items)))
         self["sort_label"].setText(_b("A-Z" if self._ep_sort_mode == "title" else "nach Uhrzeit"))
         self["hint_red"].setText(_b("Download"))
-        self._set_hint_menu("MENU = Sammel-Download")
+        self._set_hint_menu(self._episode_menu_hint())
         self["hint_yellow"].setText(_b("Suche (Server)"))
         self["hint_blue"].setText(_b("Favorit"))
         self["hint_page"].setText(_b(""))
@@ -4647,6 +4683,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         self["title_label"].setText(title_text)
         
         self["status_label"].setText("Lade alle Folgen ...")
+        self["hint_info"].setText(_b(""))
 
         self._set_list([])
         self["description_text"].setText(_b(""))
@@ -4797,7 +4834,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         self["sort_label"].setText(_b(_ep_sort_lbl))
 
         self["hint_red"].setText(_b("Download"))
-        self._set_hint_menu("MENU = Sammel-Download")
+        self._set_hint_menu(self._episode_menu_hint())
         if self.source_name != "Meine Favoriten":
             self["hint_yellow"].setText("Suche (Server)")
         else:
@@ -5108,11 +5145,17 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
 
     def on_download_menu(self):
         """MENU in der Episodenansicht: Auswahlmenu fuer Sammel-Downloads
-        (ganze Seite, oder eine auf der aktuellen Seite erkannte Staffel).
+        (ganze Seite, oder eine auf der aktuellen Seite erkannte Staffel) und
+        TMDb-Infos. In der Gruppenansicht oeffnet MENU direkt die TMDb-Suche.
         VTis Keymap bindet KEY_MENU mit "mr" (Make+Repeat) statt nur "m" wie
         bei OpenATV - bei laengerem Halten koennte das mehrfach feuern und
         mehrere Picker-Fenster stapeln, daher die Sperre unten."""
-        if self.mode != MODE_EPISODES or not self.cur_episodes:
+        if self.mode == MODE_GROUPS:
+            query = self._tmdb_group_query()
+            if query:
+                self._open_tmdb(query)
+            return
+        if not self.cur_episodes:
             return
         if getattr(self, "_download_menu_open", False):
             return
@@ -5134,6 +5177,9 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             choices.append((_b("Staffel %d downloaden (%d Folgen)" % (s, cnt)), ("season", s)))
         if marked:
             choices.append((_b("Nur markierte Folgen downloaden (%d)" % len(marked)), ("marked", None)))
+        tmdb_queries = self._tmdb_episode_queries()
+        for label, query in tmdb_queries:
+            choices.append((label, ("tmdb", query)))
 
         def _cb(res):
             self._download_menu_open = False
@@ -5147,9 +5193,11 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                 self._do_bulk_download(matching)
             elif kind == "marked":
                 self._do_bulk_download(marked)
+            elif kind == "tmdb":
+                self._open_tmdb(val)
 
         self._download_menu_open = True
-        self.session.openWithCallback(_cb, OeMediathekPickerScreen, _b("Download-Optionen"), choices)
+        self.session.openWithCallback(_cb, OeMediathekPickerScreen, _b("Optionen" if tmdb_queries else "Download-Optionen"), choices)
 
     def _do_bulk_download(self, items):
         if not items:
@@ -5401,6 +5449,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         if self._fav_sort_mode:
             self["hint_red"].setText(_b("Fertig"))
             self._set_hint_menu("")
+            self["hint_info"].setText(_b(""))
             self["hint_green"].setText(_b("R\xc3\xbcckg\xc3\xa4ngig"))
             self["hint_yellow"].setText(_b(""))
             self["hint_blue"].setText(_b("Favorit l\xc3\xb6schen"))
@@ -5755,6 +5804,59 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         except Exception:
             pass
 
+    def _episode_menu_hint(self):
+        return "MENU = Optionen" if _tmdb_opener() else "MENU = Sammel-Download"
+
+    def _group_menu_hint(self):
+        return "MENU\nTMDb-Infos" if self._tmdb_group_query() else ""
+
+    def _tmdb_group_query(self):
+        """TMDb-Suchbegriff der markierten Gruppe, leer wenn das TMDb-Plugin
+        fehlt oder ein Sondereintrag markiert ist."""
+        if self.mode != MODE_GROUPS or self._fav_sort_mode or not _tmdb_opener():
+            return _b("")
+        idx = self._get_list_index()
+        if idx is None:
+            return _b("")
+        real_idx = idx - self._sv_sn_offset()
+        if real_idx < 0 or real_idx >= len(self.groups_filtered):
+            return _b("")
+        gname = _b(self.groups_filtered[real_idx][0])
+        if gname.startswith(_b(">> ")):
+            return _b("")
+        return _tmdb_query(gname, _group_channel(self, real_idx))
+
+    def _tmdb_episode_queries(self):
+        """TMDb-Suchen zur markierten Folge als Liste von (Beschriftung,
+        Suchbegriff). TMDb findet nur Filme und ganze Serien, keine einzelnen
+        Folgentitel: bei erkannter Staffel daher nur der Sendungsname, bei
+        Film-Rubriken ("Filme in der ARD") nur der Titel, sonst beides."""
+        import re
+        idx = self._get_list_index()
+        if not _tmdb_opener() or idx is None or idx >= len(self.cur_episodes):
+            return []
+        item = self.cur_episodes[idx]
+        channel = item.get("channel") or b""
+        title = _tmdb_query(item.get("title") or b"", channel)
+        show = _tmdb_query(item.get("group") or b"", channel)
+        film = (_b("TMDb Film: ") + title, title)
+        series = (_b("TMDb Sendung: ") + show, show)
+        if not show or show == title:
+            return [film] if title else []
+        if not title or _effective_season(item) is not None:
+            return [series]
+        show_text = show.decode("utf-8", "replace") if isinstance(show, bytes) else show
+        if re.search(r'\b(spiel|fernseh|kurz)?filme?\b', show_text, re.IGNORECASE | re.UNICODE):
+            return [film]
+        return [series, film]
+
+    def _open_tmdb(self, query):
+        try:
+            _tmdb_opener()(self.session, query)
+        except Exception:
+            _log("_open_tmdb: " + _fmt_exc())
+            self._show_toast(_b("TMDb-Suche nicht m\xc3\xb6glich"), added=False)
+
     def _update_red_hint(self):
         if self._ep_fav_sort_mode:
             # Waehrend des Episoden-Favoriten-Sortiermodus verwaltet
@@ -5771,20 +5873,22 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                     url = _episode_stream_url(item, prefer_720p=(get_download_quality() == "720p"))
                     if url and _is_download_pending(url):
                         self["hint_red"].setText(_b("Download abbrechen"))
-                        self._set_hint_menu("MENU = Sammel-Download")
+                        self._set_hint_menu(self._episode_menu_hint())
                         return
             except Exception:
                 pass
             self["hint_red"].setText(_b("Download"))
-            self._set_hint_menu("MENU = Sammel-Download")
+            self._set_hint_menu(self._episode_menu_hint())
         elif self.source_name == "Meine Favoriten":
             self._set_hint_menu("")
+            self["hint_info"].setText(_b(self._group_menu_hint()))
             if self._fav_sort_mode:
                 self["hint_red"].setText(_b("Fertig"))
             else:
                 self["hint_red"].setText(_b("Sortieren"))
         else:
             self._set_hint_menu("")
+            self["hint_info"].setText(_b(self._group_menu_hint()))
             self["hint_red"].setText("ABC-Auswahl")
 
     def next_page(self):
@@ -6426,6 +6530,7 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
                 '<widget name="hint_green" position="435,960" size="260,100" font="Regular;32" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
                 '<eLabel position="810,980" size="8,60" backgroundColor="#1A0000AA" zPosition="2"/>'
                 '<widget name="hint_blue" position="828,960" size="230,100" font="Regular;32" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
+                '<widget name="hint_menu" position="1100,960" size="560,100" font="Regular;28" halign="left" valign="center" foregroundColor="#888888" backgroundColor="#1A000000" transparent="1"/>'
                 '<widget name="hint_page" position="1698,960" size="172,100" font="Regular;32" halign="right" valign="center" foregroundColor="#888888" backgroundColor="#1A000000" transparent="1"/>'
                 '</screen>'
             )
@@ -6447,6 +6552,7 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
                 '<widget name="hint_green" position="279,634" size="175,60" font="Regular;21" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
                 '<eLabel position="462,649" size="5,30" backgroundColor="#1A0000AA" zPosition="2"/>'
                 '<widget name="hint_blue" position="471,634" size="155,60" font="Regular;21" halign="left" valign="center" foregroundColor="#CCCCCC" backgroundColor="#1A000000" transparent="1"/>'
+                '<widget name="hint_menu" position="660,634" size="450,60" font="Regular;18" halign="left" valign="center" foregroundColor="#888888" backgroundColor="#1A000000" transparent="1"/>'
                 '<widget name="hint_page" position="1132,634" size="118,60" font="Regular;21" halign="right" valign="center" foregroundColor="#888888" backgroundColor="#1A000000" transparent="1"/>'
                 '</screen>'
             )
@@ -6480,6 +6586,7 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
         self["hint_red"]     = Label(_b("Aktualisieren"))
         self["hint_green"]   = Label(_b("A-Z"))
         self["hint_blue"]    = Label(_b("Favorit"))
+        self["hint_menu"]    = Label(_b("MENU = TMDb-Infos" if _tmdb_opener() else ""))
         self["hint_page"]    = Label(_b(""))
 
         self.onShow.append(self.__on_show)
@@ -6503,6 +6610,7 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
             },
             -1,
         )
+        self["actions_menu"] = ActionMap(["MenuActions"], {"menu": self.key_menu}, -1)
 
         t = threading.Thread(target=self._fetch)
         t.daemon = True
@@ -6724,6 +6832,17 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
         else:
             add_favorite(fav_key, b"ZDF UHD")
         self._update_dots()
+
+    def key_menu(self):
+        idx = self._get_list_index()
+        opener = _tmdb_opener()
+        if self._updating or not opener or idx is None or idx >= len(self._shows):
+            return
+        try:
+            opener(self.session, _tmdb_query(self._shows[idx].get("title", "")))
+        except Exception:
+            _log("ZDF UHD key_menu: " + _fmt_exc())
+            self["status_label"].setText(_b("TMDb-Suche nicht m\xc3\xb6glich"))
 
     def key_cancel(self):
         self.close()

@@ -63,6 +63,7 @@ Zusätzlich gibt es drei weitere Kacheln:
 | Rot | Liste aktualisieren |
 | Grün | Sortierung wechseln: A-Z / Eigene |
 | Blau | Favorit |
+| MENU | TMDb-Infos zur Sendung (nur mit installiertem TMDb-Plugin) |
 | EXIT | Zurück |
 
 - Zeigt alle Sendungen mit verifiziertem 4K- oder 1080p-HDR-Stream. Die jeweilige Auflösung steht schon in der Sendungsliste dabei (z.B. „PUSH [1080p HDR]"), ohne die Sendung dafür extra öffnen zu müssen.
@@ -80,7 +81,7 @@ Zusätzlich gibt es drei weitere Kacheln:
 | Grün | Sortierung wechseln (Neueste zuerst / A-Z / Z-A) |
 | Gelb | Suche (Suchverlauf / Bildschirmtastatur) |
 | Blau | Favoriten (Gruppenansicht) / Folge als Favorit speichern (Episodenansicht) |
-| MENU | Sammel-Download: aktuelle Seite, erkannte Staffel oder markierte Folgen (Episodenansicht) |
+| MENU | TMDb-Infos zur Sendung (Gruppenansicht) / Optionen: Sammel-Download der aktuellen Seite, einer erkannten Staffel oder markierter Folgen sowie TMDb-Infos (Episodenansicht); TMDb-Infos nur mit installiertem TMDb-Plugin |
 | EXIT | Zurück / Filter aufheben (Sendung verpasst? / Demnächst) |
 | CH+ / CH- | Nächste/vorherige 100 Einträge von der API nachladen |
 | Links / Rechts | Innerhalb der aktuell geladenen Liste bildschirmweise weiterspringen |
@@ -105,6 +106,7 @@ Zusätzlich gibt es drei weitere Kacheln:
 - **Untertitel bei Downloads:** Bietet die Mediathek zur Sendung Untertitel an, lassen sich diese per Einstellung wahlweise direkt in die MP4-Datei einbetten oder als separate SRT-Datei daneben speichern, die sich auch mit anderen Programmen nutzen lässt; bei TS-Downloads liegt die SRT-Datei ebenfalls bei. Lässt sich das Einbetten auf einer Box nicht durchführen (abhängig vom installierten ffmpeg), wird automatisch stattdessen die separate SRT-Datei erzeugt.
 - **Beschreibungstext:** Lange Sendungsbeschreibungen im rechten Infobereich der Episodenliste werden automatisch durchgescrollt, sodass auch längere Texte vollständig lesbar sind
 - **Sammel-Download:** Per MENU-Taste lässt sich in der Episodenliste die komplette aktuell geladene Ansicht, eine erkannte Staffel oder nur die zuvor markierten Folgen gesammelt in die Download-Warteschlange stellen; die Folgen landen dabei automatisch in einem eigenen, nach der Sendung benannten Unterordner und werden vor dem Einreihen nach Staffel und Folge sortiert
+- **TMDb-Infos:** Ist das separate TMDb-Plugin installiert (VTi: IPK aus dem Forum, OpenATV: `enigma2-plugin-extensions-tmdb` aus dem Feed), öffnet die MENU-Taste dessen Suche mit Cover, Beschreibung und Bewertung zur ausgewählten Sendung oder zum Film. Einzelne Folgentitel kennt die TMDb-Suche nicht, bei Serien wird deshalb nach der Sendung gesucht. Ohne das TMDb-Plugin erscheint der Eintrag nicht.
 - **Download-Warteschlange:** Mehrere Downloads können nacheinander gestartet werden und laufen automatisch der Reihe nach ab; schlägt ein Download durch einen vorübergehenden Fehler fehl, wird er automatisch mit steigender Wartezeit erneut versucht
 - **Download-Manager:** Zeigt laufenden Download mit Fortschritt, Geschwindigkeit und allen wartenden Downloads inkl. Einzel- und Gesamtgröße; Abbrechen einzeln oder gesamt möglich, ein wartender automatischer Neuversuch lässt sich auch vorzeitig starten
 - **Einstellungen:** Speicherort für Downloads, Unterordner pro Sendung für Einzel-Downloads (optional, Sammel-Downloads legen immer einen an), Download-Qualität (1080p / 720p), MP4→TS Konvertierung per ffmpeg, Untertitel bei Downloads (Aus / Eingebettet / Separate Datei), Zusatzinfos bei Downloads (.meta / .txt / Beide), Abspielqualität (Immer fragen / 1080p / 720p), exteplayer3 für VOD-Streams (Mediathek-Episoden über exteplayer3 statt dem internen Player abspielen), ServiceApp für Live-Streams konfigurieren (A/V-Sync-Optimierung, standardmäßig aktiv), Live TV im Hintergrund (ein/aus), Navigation Links/Rechts im Hauptmenü (Seitenwechsel oder Zeilenende), Icon auf Frontdisplay (Aus / Immer / Nur im Plugin), Kachel-Reihenfolge zurücksetzen und Debug-Logging aktivieren
