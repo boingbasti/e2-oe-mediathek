@@ -3,9 +3,11 @@
 # Startet einen Stream im angepassten Enigma2-Mediaplayer
 
 import io
+import json
 import os
 import re
 import threading
+from collections import OrderedDict
 
 try:
     import traceback
@@ -27,7 +29,8 @@ except ImportError:
 
 from enigma import eServiceReference, eTimer
 
-from downloader import get_debug_logging, get_force_exteplayer, get_lcd_icon_mode, get_live_tv_background, load_settings, save_settings
+from downloader import get_debug_logging, get_force_exteplayer, get_lcd_icon_mode, get_live_tv_background, get_option, load_settings, save_settings
+from cover import cover_helper
 
 _LOG_FILE = "/tmp/OeMediathek/oemediathek.log"
 
@@ -220,21 +223,81 @@ def _lcd_display_ok():
     return size.width() >= 400 and size.height() >= 240
 
 
+# ------------------------------------------------------------------
+# Abspielposition merken, Schluessel ist die Sendungsseite (die Stream-URL
+# aendert sich bei HLS mit jedem Start)
+# ------------------------------------------------------------------
+_RESUME_FILE   = "/etc/enigma2/oemediathek_resume.json"
+_RESUME_MAX    = 200
+_RESUME_MARGIN = 60 * 90000  # so nah an Anfang oder Ende wird nichts gemerkt
+
+
+def _load_resume_positions():
+    try:
+        with io.open(_RESUME_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f, object_pairs_hook=OrderedDict)
+        if isinstance(data, dict):
+            return data
+    except Exception:
+        pass
+    return OrderedDict()
+
+
+def _resume_key(website):
+    return website.decode("utf-8", "replace") if isinstance(website, bytes) else website
+
+
+def _get_resume_position(website):
+    if not website or not get_option("resume"):
+        return None
+    return _load_resume_positions().get(_resume_key(website))
+
+
+def _save_resume_position(website, service):
+    """Ohne service wurde die Sendung bis zum Ende abgespielt."""
+    if not website or not get_option("resume"):
+        return
+    seek = service and service.seek()
+    position = seek.getPlayPosition() if seek else (0, 0)
+    length = seek.getLength() if seek else (0, 0)
+    if position[0]:
+        return  # unbekannt, die alte Position behalten
+    positions = _load_resume_positions()
+    positions.pop(_resume_key(website), None)
+    near_end = not length[0] and 0 < length[1] < position[1] + _RESUME_MARGIN
+    if position[1] > _RESUME_MARGIN and not near_end:
+        positions[_resume_key(website)] = position[1]
+    while len(positions) > _RESUME_MAX:
+        positions.popitem(last=False)
+    try:
+        with open(_RESUME_FILE, "wb") as f:
+            f.write(json.dumps(positions).encode("utf-8"))
+    except Exception as e:
+        _log("Abspielposition speichern Fehler: %r" % e)
+
+
 class OeStreamPlayer(MoviePlayer):
     ENABLE_RESUME_SUPPORT = False
 
-    def __init__(self, session, service, streams=None, stream_index=0, autoconfigure_serviceapp=True):
+    def __init__(self, session, service, streams=None, stream_index=0, autoconfigure_serviceapp=True, website="", channel=""):
+        # Vor MoviePlayer.__init__: je nach Image liest schon der Start des
+        # Dienstes dort die Schnittmarken ein (siehe downloadCuesheet).
+        self._website = website
+        self._finished = False
+        self._closed = False
+        self._resume_tries = 0
+        self.ENABLE_RESUME_SUPPORT = bool(_get_resume_position(website))
         MoviePlayer.__init__(self, session, service)
         self.skinName = ["MoviePlayer", "InfoBar"]
         self._streams         = streams or []
         self._stream_index    = stream_index
         self._autoconfigure   = autoconfigure_serviceapp
         self._switching       = False
-        self._closed          = False
         self._target_stream_index = stream_index
         self._switch_token         = 0
         self._showing_offline = False
         self.onClose.append(self.__on_close)
+        self._cover_request = cover_helper.start(website, channel)
         if len(self._streams) > 1:
             from Components.ActionMap import ActionMap
             self["_oem_nav"] = ActionMap(
@@ -248,6 +311,7 @@ class OeStreamPlayer(MoviePlayer):
 
     def __on_close(self):
         self._closed = True
+        cover_helper.stop(self._cover_request)
         _restore_serviceapp_settings()
 
     def _switch_channel(self, direction):
@@ -291,6 +355,7 @@ class OeStreamPlayer(MoviePlayer):
             if self._closed:
                 return
             self._stream_index    = new_idx
+            self._cover_request   = cover_helper.start(channel=name)
             self._showing_offline = False
             ref = eServiceReference(player_id, 0, stream_url_bytes)
             ref.setName(title_bytes)
@@ -307,6 +372,34 @@ class OeStreamPlayer(MoviePlayer):
     def leavePlayer(self):
         self.close()
 
+    def close(self, *args):
+        if self._website:
+            _save_resume_position(self._website, None if self._finished else self.session.nav.getCurrentService())
+        MoviePlayer.close(self, *args)
+
+    def triggerResumeLogic(self):
+        # OpenATV ruft das eine Sekunde nach dem Start auf und prueft nicht, ob
+        # die Laenge schon bekannt ist. Ohne das Warten ist sie zufaellig und
+        # meistens wird nichts fortgesetzt. VTi kennt diese Funktion nicht.
+        if self._closed:
+            return
+        if self.ENABLE_RESUME_SUPPORT and self._resume_tries < 40:
+            service = self.session.nav.getCurrentService()
+            seek = service and service.seek()
+            if not seek or seek.getLength()[0]:
+                self._resume_tries += 1
+                self.resumeTimer.start(500, True)
+                return
+        MoviePlayer.triggerResumeLogic(self)
+
+    def downloadCuesheet(self):
+        # Enigma2 merkt sich Positionen zur Stream-Adresse, die hier wechselt.
+        # Darum kommt die eigene Position als "zuletzt gesehen" dazu.
+        MoviePlayer.downloadCuesheet(self)
+        position = _get_resume_position(self._website) if self.ENABLE_RESUME_SUPPORT else None
+        if position:
+            self.cut_list = [cut for cut in self.cut_list if cut[1] != self.CUT_TYPE_LAST] + [(position, self.CUT_TYPE_LAST)]
+
     def doEofInternal(self, playing):
         if getattr(self, "_showing_offline", False):
             _log("doEofInternal: Already showing offline stream, closing player to prevent loop/deadlock")
@@ -322,6 +415,7 @@ class OeStreamPlayer(MoviePlayer):
                 self._offline_call = None
                 self.session.nav.playService(_offline_ref(stream_name))
             return
+        self._finished = True
         self.close()
 
     def showResumePoint(self):
@@ -1030,7 +1124,7 @@ def _resolve_stream(stream_url, title="ÖR Mediathek", force_player_id=None, is_
     return stream_url_bytes, title_bytes, player_id
 
 
-def play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams=None, stream_index=0, autoconfigure_serviceapp=True):
+def play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams=None, stream_index=0, autoconfigure_serviceapp=True, website="", channel=""):
     """
     GUI-Thread-sicherer Teil: baut nur noch die eServiceReference und oeffnet
     den Player. Macht KEINE Netzwerkzugriffe - darf direkt aus dem GUI-/
@@ -1054,18 +1148,19 @@ def play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, stre
             except Exception:
                 pass
 
-    session.openWithCallback(_on_player_closed, OeStreamPlayer, ref, streams, stream_index, autoconfigure_serviceapp)
+    session.openWithCallback(_on_player_closed, OeStreamPlayer, ref, streams, stream_index, autoconfigure_serviceapp, website, channel)
 
 
 _active_play_thread_running = False
 
-def play_stream_async(session, stream_url, title="ÖR Mediathek", force_player_id=None, is_live=False, autoconfigure_serviceapp=True, streams=None, stream_index=0):
+def play_stream_async(session, stream_url, title="ÖR Mediathek", force_player_id=None, is_live=False, autoconfigure_serviceapp=True, streams=None, stream_index=0, website="", channel=""):
     """
     Einziger Einstiegspunkt fuer ActionMap-Tastendruck-Handler, um einen Stream
     zu starten. Loest die URL in einem Hintergrundthread auf (kann blockierende
     Netzwerkzugriffe machen, siehe _resolve_stream()) und oeffnet den Player
     danach sicher per reactor.callFromThread im GUI-Thread.
     streams/stream_index: optionale flache Senderliste fuer CH+/--Wechsel im Player.
+    website/channel: Sendungsseite und Sender, fuer Bild und Abspielposition.
     """
     global _active_play_thread_running
     if _active_play_thread_running:
@@ -1088,7 +1183,7 @@ def play_stream_async(session, stream_url, title="ÖR Mediathek", force_player_i
             def _apply():
                 global _active_play_thread_running
                 _active_play_thread_running = False
-                play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams, stream_index, autoconfigure_serviceapp)
+                play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams, stream_index, autoconfigure_serviceapp, website, channel)
             reactor.callFromThread(_apply)
         except Exception:
             _log("play_stream_async: Fehler bei reactor.callFromThread: " + _fmt_exc())

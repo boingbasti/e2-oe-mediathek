@@ -15,12 +15,16 @@ EPISODE_FAVORITES_FILE = "/etc/enigma2/oemediathek_episode_favorites.json"
 WATCHED_FILE           = "/etc/enigma2/oemediathek_watched.json"
 SEARCH_HISTORY_FILE    = "/etc/enigma2/oemediathek_search_history.json"
 SEARCH_HISTORY_MAX  = 10
+HISTORY_FILE        = "/etc/enigma2/oemediathek_history.json"
+HISTORY_MAX         = 100
 DEBUG               = False
 
 try:
     from downloader import get_debug_logging as _get_debug_logging
 except ImportError:
     _get_debug_logging = None
+
+from filters import ProgramFilter, get_program_filter
 
 # Bekannte Sendernamen fuer die Favoriten-Bereinigung (Duplikat zu CHANNEL_MAP in plugin.py,
 # aber mediathek.py soll ohne plugin.py lauffaehig bleiben).
@@ -138,16 +142,70 @@ def _dedupe_by_url(items):
 
 
 # ------------------------------------------------------------------
+# Kategorien
+# Die API kennt keine Kategorien, daher: (Feld, Suchwoerter, Mindestlaenge in
+# Sekunden, Muster im Titel, jede Sendung als eigener Eintrag)
+# ------------------------------------------------------------------
+_CATEGORIES = {
+    "movies": ("topic", ("Spielfilm", "Fernsehfilm", "Filme", "Kinofilm"), 3600, None, True),
+    # Nicht S2026/E236, das sind taegliche Magazine
+    "series": ("title", tuple(["S%02d" % i for i in range(1, 41)]), 600, r"S\d\d/E\d", False),
+    "documentaries": ("topic", ("Doku", "Dokumentation", "Dokus", "Reportage", "Reportagen"), 1200, None, True),
+}
+# Zusaetzlich, wenn per Filter andere Sprachen gewuenscht sind (Arte)
+_CATEGORY_FOREIGN_WORDS = {
+    "movies": ("Films", "Film", u"Películas"),
+    "documentaries": ("reports", "reportages", "reportajes"),
+}
+_EPISODE_TITLE = _re.compile(r"^\s*(?:folge|episode|teil|staffel|kapitel|ausgabe)\b", _re.IGNORECASE)
+
+
+def _category_queries(category, foreign):
+    field, words = _CATEGORIES[category][:2]
+    if foreign:
+        words += _CATEGORY_FOREIGN_WORDS.get(category, ())
+    # Mehrere Bedingungen fuer dasselbe Feld: eine davon muss passen
+    return [{"fields": [field], "query": word} for word in words]
+
+
+def _single_name(title, topic):
+    # "Folge 3" allein sagt nichts aus
+    return topic + " - " + title if topic and _EPISODE_TITLE.match(title) else title
+
+
+def _get_category_programs(category, offset, size, search_term, min_duration, sort_by):
+    if sort_by == "az":
+        sort_by = "topic" if category == "series" else "title"
+    return _mvw_query(size=size, offset=offset, search_term=search_term, min_duration=min_duration, sort_by=sort_by, category=category)
+
+
+def get_movies(offset=0, size=100, search_term=None, min_duration=0, sort_by="timestamp"):
+    return _get_category_programs("movies", offset, size, search_term, min_duration, sort_by)
+
+
+def get_series(offset=0, size=100, search_term=None, min_duration=0, sort_by="timestamp"):
+    return _get_category_programs("series", offset, size, search_term, min_duration, sort_by)
+
+
+def get_documentaries(offset=0, size=100, search_term=None, min_duration=0, sort_by="timestamp"):
+    return _get_category_programs("documentaries", offset, size, search_term, min_duration, sort_by)
+
+
+# ------------------------------------------------------------------
 # MediathekViewWeb-API
 # POST https://mediathekviewweb.de/api/query
 # ------------------------------------------------------------------
-def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=0, sort_by="timestamp", search_fields=None, topic_filter=None):
+def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=0, sort_by="timestamp", search_fields=None, topic_filter=None, category=None, program_filter=None):
     """
     Fragt die MediathekViewWeb-API ab.
     search_fields: Liste der Felder fuer die Suche, Standard ["title", "topic"]
     sort_by: "timestamp" | "duration" | "topic" (alle API-seitig)
     topic_filter: schraenkt Suche auf exaktes topic ein (zusaetzliche Query-Bedingung)
+    category: siehe _CATEGORIES
+    program_filter: Fassungen, Trailer und Sprache, Standard ist die Auswahl des Nutzers
     """
+    if program_filter is None:
+        program_filter = get_program_filter(search_term)
     url = "https://mediathekviewweb.de/api/query"
 
     queries = []
@@ -161,6 +219,14 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
         fields = search_fields if search_fields else ["title", "topic"]
         queries.append({"fields": fields, "query": search_term})
 
+    if category:
+        queries += _category_queries(category, program_filter.foreign)
+        min_duration = max(min_duration, _CATEGORIES[category][2])
+
+    # Bedingungen fuer dieselben Felder sind Alternativen, darum darf keine
+    # andere Bedingung genau diese Felder benutzen.
+    queries += program_filter.get_queries(channel, category)
+
     if sort_by in ("topic", "title"):
         api_sort, sort_order = sort_by, "asc"
     elif sort_by in ("timestamp", "duration"):
@@ -172,7 +238,7 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
         "queries":   queries,
         "sortBy":    api_sort,
         "sortOrder": sort_order,
-        "future":    True,
+        "future":    not category,
         "offset":    offset,
         "size":      size,
     }
@@ -223,7 +289,8 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
 
         # Arte: nur deutschsprachige Inhalte (ARTE.DE) behalten.
         # Die API liefert auch ARTE.FR, ARTE.IT etc. bei channel="ARTE"-Abfragen.
-        if ch.upper().startswith("ARTE") and ch.upper() != "ARTE.DE":
+        # Ausser sie sind per Filter oder als Sender (Favorit) gewuenscht.
+        if ch.upper().startswith("ARTE") and ch.upper() != "ARTE.DE" and not program_filter.foreign and ch.upper() != (channel or "").upper():
             continue
 
         # MVW-Channel-Suche ist eine Textsuche, kein Exact-Match: "ARD" matcht auch
@@ -231,7 +298,7 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
         # Fuer eigene Sender-Kacheln (channel-Filter gesetzt) nur exakte Treffer
         # behalten, sonst landen Sendungen anderer, eigenstaendiger Kacheln zusaetzlich
         # in der falschen Kachel (z.B. RESPEKT/ARD-alpha in "ARD Mediathek").
-        if channel and ch.upper() != channel.upper() and not (channel.upper() == "ARTE" and ch.upper() == "ARTE.DE"):
+        if channel and ch.upper() != channel.upper() and not (channel.upper() == "ARTE" and ch.upper().startswith("ARTE.")):
             continue
 
         # HD und SD getrennt auslesen
@@ -257,14 +324,16 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
         if not title or (not url_hd and not url_sd):
             continue
 
-        # Audiodeskriptions- und Gebaerdensprach-Fassungen ausblenden
-        if title.endswith("(Audiodeskription)") or title.endswith(u"(Geb\xe4rdensprache)") or title.endswith(u"(\xd6GS)"):
-            continue
-
         try:
             duration = int(duration)
         except:
             duration = 0
+
+        # Standard: Audiodeskriptions- und Gebaerdensprach-Fassungen und Trailer ausblenden
+        if not program_filter.is_visible(title, topic, desc, ch, duration):
+            continue
+        if category and _CATEGORIES[category][3] and not _re.search(_CATEGORIES[category][3], title):
+            continue
 
         if duration > 0:
             m, s = divmod(duration, 60)
@@ -285,7 +354,10 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
         is_film_container = topic_lower in _FILM_TOPICS
 
         ch_display = _channel_display_name(ch)
-        if is_film_container:
+        is_single = bool(category) and _CATEGORIES[category][4]
+        if is_single:
+            group_key = ch_display + ": " + _single_name(title, topic)
+        elif is_film_container:
             group_key = title if channel else ch_display + ": " + title
         elif topic and topic != title:
             group_key = topic if channel else ch_display + ": " + topic
@@ -311,6 +383,7 @@ def _mvw_query(channel=None, size=100, offset=0, search_term=None, min_duration=
             "url_website":   _s(entry.get("url_website") or ""),
             "url_subtitle":  _s(entry.get("url_subtitle") or ""),
             "topic":         _s(topic or ""),
+            "single":        is_single,
         })
 
     items = _dedupe_by_url(items)
@@ -725,6 +798,9 @@ def get_favorites(offset=0, size=100, search_term=None, min_duration=0, sort_by=
                     min_duration=min_duration,
                     sort_by=sort_by,
                     search_fields=["title", "topic"],
+                    # Nicht die Auswahl des Nutzers: ein ausgeblendeter Favorit
+                    # ginge beim Sortieren verloren.
+                    program_filter=ProgramFilter("all"),
                 )
                 # Lokal auf die exakte Gruppe filtern, um unscharfen Beifang auszublenden.
                 # Vergleich normalisiert: "BR: Schnittgut" gespeichert von "Alle" passt auch
@@ -749,6 +825,8 @@ def get_favorites(offset=0, size=100, search_term=None, min_duration=0, sort_by=
                             item = dict(item)
                             item["group"] = group if isinstance(group, bytes) else group.encode("utf-8")
                             matched.append(item)
+                standard = ProgramFilter()
+                matched = [it for it in matched if not standard.is_special_version(it["title"])] or matched
             except Exception as e:
                 _log("Favorit laden Fehler (%s): %s" % (group, str(e)))
         results[idx] = matched
@@ -772,6 +850,56 @@ def get_favorites(offset=0, size=100, search_term=None, min_duration=0, sort_by=
     # und die Gesamtzahl bleibt ueberschaubar. offset/size gelten nur fuer den API-Abruf
     # pro Gruppe (dort unveraendert), nicht fuer die zusammengefuehrte Ergebnisliste.
     return all_items, len(all_items), len(all_items)
+
+
+# ------------------------------------------------------------------
+# Zuletzt abgespielt
+# Gespeichert als JSON: Liste von Item-Dicts, neueste zuerst
+# ------------------------------------------------------------------
+def _item_url(item):
+    return item.get("stream_url_hd") or item.get("stream_url_sd") or ""
+
+
+def _load_history():
+    try:
+        with io.open(HISTORY_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, list):
+            return [item for item in data if isinstance(item, dict) and item.get("title")]
+    except Exception:
+        pass
+    return []
+
+
+def _save_history(items):
+    try:
+        with open(HISTORY_FILE, "wb") as f:
+            f.write(json.dumps(items[:HISTORY_MAX], ensure_ascii=False).encode("utf-8"))
+    except Exception as e:
+        _log("Verlauf speichern Fehler: %r" % e)
+
+
+def get_history():
+    """Gibt die zuletzt abgespielten Sendungen als Liste von Bytes-Item-Dicts zurueck."""
+    return [dict((k, _s(v) if isinstance(v, type(u"")) else v) for k, v in item.items()) for item in _load_history()]
+
+
+def remove_from_history(item):
+    url = _item_url(_item_to_unicode(item))
+    _save_history([old for old in _load_history() if _item_url(old) != url])
+
+
+def add_to_history(item, uhd=False):
+    """uhd: die URL muss vor dem Abspielen wie in der ZDF-UHD-Kachel aufgeloest werden."""
+    item = _item_to_unicode(item)
+    if uhd:
+        item["uhd"] = True
+    url = _item_url(item)
+    _save_history([item] + [old for old in _load_history() if _item_url(old) != url])
+
+
+def clear_history():
+    _save_history([])
 
 
 # ------------------------------------------------------------------
@@ -954,10 +1082,10 @@ def get_zdf_uhd_topic_episodes(topic, offset=0, size=100, search_term=None, min_
     Fallback auf Titelsuche für Einzelfilme (topic='Filme' in mediathekviewweb)."""
     sf = ["title"] if search_term else None
     items, total, raw = _mvw_query("ZDF", size, offset, search_term, min_duration, sort_by,
-                                   search_fields=sf, topic_filter=topic)
+                                   search_fields=sf, topic_filter=topic, program_filter=ProgramFilter())
     if not items and not search_term:
         items, total, raw = _mvw_query("ZDF", size, offset, topic, min_duration, sort_by,
-                                       search_fields=["title"])
+                                       search_fields=["title"], program_filter=ProgramFilter())
     return items, total, raw
 
 
@@ -1114,10 +1242,10 @@ def get_zdf_uhd_static_episodes(topic, search_term=None):
     # Beschreibung und Laufzeit aus MediathekViewWeb nachladen
     if results:
         try:
-            mvw_items, _, _ = _mvw_query(channel="ZDF", size=100, topic_filter=topic)
+            mvw_items, _, _ = _mvw_query(channel="ZDF", size=100, topic_filter=topic, program_filter=ProgramFilter())
             if not mvw_items:
                 mvw_items, _, _ = _mvw_query("ZDF", 100, 0, topic, 0, "timestamp",
-                                             search_fields=["title"])
+                                             search_fields=["title"], program_filter=ProgramFilter())
             if not mvw_items:
                 # Langer Topic-Name wie "Schatzinseln im Pazifik – Leben mit dem Ozean"
                 # → nur Präfix bis zum ersten " – " / " - " verwenden
@@ -1125,7 +1253,7 @@ def get_zdf_uhd_static_episodes(topic, search_term=None):
                     if sep in topic:
                         short = topic.split(sep)[0].strip()
                         mvw_items, _, _ = _mvw_query("ZDF", 100, 0, short, 0, "timestamp",
-                                                     search_fields=["title"])
+                                                     search_fields=["title"], program_filter=ProgramFilter())
                         if mvw_items:
                             break
             mvw_titles = []
@@ -1291,7 +1419,7 @@ def refresh_uhd_static():
         _HDR_SUFFIXES = ["_4692k_p72v16.mp4", "_2892k_p71v16.mp4"]
         extra = [t for t in _UHD_EXTRA_THEMEN if t not in graphql_topics]
         for topic in extra:
-            mvw_items, _, _ = _mvw_query(channel="ZDF", topic_filter=topic, size=100)
+            mvw_items, _, _ = _mvw_query(channel="ZDF", topic_filter=topic, size=100, program_filter=ProgramFilter())
             extra_candidates = []
             seen_urls = set()
             for item in mvw_items:

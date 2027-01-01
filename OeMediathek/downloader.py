@@ -91,6 +91,29 @@ def save_settings(settings):
     except Exception:
         pass
 
+# Einfache An/Aus-Einstellungen mit ihrem Standard
+_OPTION_DEFAULTS = {"list_pictures": True, "mini_tv": False, "resume": False, "download_picture": False}
+
+def get_option(name):
+    return bool(load_settings().get(name, _OPTION_DEFAULTS[name]))
+
+def toggle_option(name):
+    s = load_settings()
+    s[name] = not get_option(name)
+    save_settings(s)
+
+def get_parallel_downloads():
+    value = load_settings().get("parallel_downloads")
+    return value if value in (1, 2, 3) else 1
+
+def set_parallel_downloads(value):
+    s = load_settings()
+    s["parallel_downloads"] = value
+    save_settings(s)
+
+def get_parallel_downloads_label():
+    return "%d" % get_parallel_downloads()
+
 def get_save_dir():
     return load_settings().get("save_dir", DEFAULT_SAVE_DIR)
 
@@ -822,7 +845,7 @@ def _parse_hls_media(media_text, base_url):
 class Downloader(object):
     CHUNK_SIZE = 256 * 1024
 
-    def __init__(self, url, title, topic=None, description=None, duration=None, target_dir=None, on_progress=None, on_done=None, on_error=None, subtitle_url=None):
+    def __init__(self, url, title, topic=None, description=None, duration=None, target_dir=None, on_progress=None, on_done=None, on_error=None, subtitle_url=None, used_names=()):
         # ORF _episodes: Q-Varianten gesperrt, QXA funktioniert
         if "apasfiis.sf.apa.at" in url and "_episodes" in url:
             url = re.sub(r'_Q[^./]+\.mp4', '_QXA.mp4', url)
@@ -854,7 +877,9 @@ class Downloader(object):
         base, ext = os.path.splitext(filename)
         candidate = os.path.join(save_dir, filename).encode("utf-8")
         counter = 1
-        while os.path.exists(candidate):
+        # used_names: Pfade ohne Endung der laufenden Downloads, deren Dateien
+        # es noch nicht geben muss.
+        while os.path.exists(candidate) or os.path.splitext(candidate)[0] in used_names:
             candidate = os.path.join(save_dir, u"%s_%d%s" % (base, counter, ext)).encode("utf-8")
             counter += 1
         self.filepath = candidate
@@ -1436,7 +1461,11 @@ class Downloader(object):
                         _write_sidecar_srt(self.filepath, srt_text)
                 _log("Fertig: %s" % self.title)
                 if self.on_done:
-                    self.on_done(self.filepath)
+                    try:
+                        self.on_done(self.filepath)
+                    except Exception as e:
+                        # Sonst wuerde unten die fertige Datei geloescht
+                        _log("Fehler nach dem Download: %r" % e)
 
         except Exception as e:
             _log("Fehler: %s — %s" % (self.title, str(e)))

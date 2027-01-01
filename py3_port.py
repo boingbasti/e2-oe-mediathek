@@ -82,14 +82,27 @@ def _patch(path, old, new):
 # oe-alliance-plugins loest das exakt so (bestaetigt per Diff-Vergleich ihrer
 # plugin.py).
 _RELATIVE_IMPORT_FIXES = {
+    "cover.py": [
+        ("from downloader import ", "from .downloader import "),
+    ],
     "download_manager.py": [
+        ("from downloader import ", "from .downloader import "),
+        ("from layout import ", "from .layout import "),
+    ],
+    "filters.py": [
+        ("from downloader import ", "from .downloader import "),
+    ],
+    "layout.py": [
+        ("from cover import ", "from .cover import "),
         ("from downloader import ", "from .downloader import "),
     ],
     "mediathek.py": [
         ("from downloader import ", "from .downloader import "),
+        ("from filters import ", "from .filters import "),
     ],
     "player.py": [
         ("from downloader import ", "from .downloader import "),
+        ("from cover import ", "from .cover import "),
     ],
     "plugin.py": [
         ("from mediathek import ", "from .mediathek import "),
@@ -103,6 +116,9 @@ _RELATIVE_IMPORT_FIXES = {
         ("from player import ", "from .player import "),
         ("from downloader import ", "from .downloader import "),
         ("from download_manager import ", "from .download_manager import "),
+        ("from cover import ", "from .cover import "),
+        ("from filters import ", "from .filters import "),
+        ("from layout import ", "from .layout import "),
     ],
 }
 
@@ -239,13 +255,13 @@ def _strip_byte_prefix(path):
 _APPLY_OLD = '''            def _apply():
                 global _active_play_thread_running
                 _active_play_thread_running = False
-                play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams, stream_index, autoconfigure_serviceapp)'''
+                play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams, stream_index, autoconfigure_serviceapp, website, channel)'''
 
 _APPLY_NEW = '''            def _apply():
                 global _active_play_thread_running
                 _active_play_thread_running = False
                 try:
-                    play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams, stream_index, autoconfigure_serviceapp)
+                    play_resolved_stream(session, stream_url_bytes, title_bytes, player_id, streams, stream_index, autoconfigure_serviceapp, website, channel)
                 except Exception:
                     _log("play_stream_async: Fehler bei play_resolved_stream (DIAGNOSE-PATCH): " + _fmt_exc())'''
 
@@ -312,13 +328,17 @@ _BLACK_BG_NEW = '''    path = _BLACK_BACKGROUND_VIDEO
 # mehr - filepath bleibt str, konsistent mit save_dir/filename direkt darueber.
 _FILEPATH_OLD = '''        candidate = os.path.join(save_dir, filename).encode("utf-8")
         counter = 1
-        while os.path.exists(candidate):
+        # used_names: Pfade ohne Endung der laufenden Downloads, deren Dateien
+        # es noch nicht geben muss.
+        while os.path.exists(candidate) or os.path.splitext(candidate)[0] in used_names:
             candidate = os.path.join(save_dir, u"%s_%d%s" % (base, counter, ext)).encode("utf-8")
             counter += 1'''
 
 _FILEPATH_NEW = '''        candidate = os.path.join(save_dir, filename)
         counter = 1
-        while os.path.exists(candidate):
+        # used_names: Pfade ohne Endung der laufenden Downloads, deren Dateien
+        # es noch nicht geben muss.
+        while os.path.exists(candidate) or os.path.splitext(candidate)[0] in used_names:
             candidate = os.path.join(save_dir, u"%s_%d%s" % (base, counter, ext))
             counter += 1'''
 
