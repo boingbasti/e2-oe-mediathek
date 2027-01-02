@@ -1295,7 +1295,8 @@ def refresh_uhd_static():
             extra_candidates = []
             seen_urls = set()
             for item in mvw_items:
-                url_hd = item.get("stream_url_hd", b"")
+                # Manche Folgen fuehrt MVW nur mit SD-URL, obwohl es sie in UHD gibt
+                url_hd = item.get("stream_url_hd") or item.get("stream_url_sd") or b""
                 if isinstance(url_hd, bytes):
                     url_hd = url_hd.decode("utf-8", "replace")
                 if not url_hd or "akamaihd.net" not in url_hd or url_hd in seen_urls:
