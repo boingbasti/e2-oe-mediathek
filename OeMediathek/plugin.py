@@ -20,7 +20,7 @@ from Screens.VirtualKeyBoard import VirtualKeyBoard
 from Components.ActionMap import ActionMap
 from Components.Label import Label
 from Components.ScrollLabel import ScrollLabel
-from enigma import eTimer, ePoint, eSize, getDesktop, eServiceReference
+from enigma import eTimer, ePoint, getDesktop, eServiceReference
 
 try:
     from Components.Pixmap import Pixmap as _Pixmap
@@ -58,6 +58,13 @@ from mediathek import (
     get_dw_highlights,
     get_orf_highlights,
     get_srf_highlights,
+    get_movies,
+    get_series,
+    get_documentaries,
+    get_history,
+    add_to_history,
+    remove_from_history,
+    clear_history,
     get_favorites,
     add_favorite,
     remove_favorite,
@@ -89,8 +96,11 @@ from mediathek import (
     resolve_uhd_url_via_document_api,
 )
 from player import play_stream_async, black_background_ref, _self_heal_all_serviceapp_backups, lcd_menu_summary_class
-from downloader import Downloader, get_save_dir, set_save_dir, get_content_length, format_size, get_auto_convert, set_auto_convert, convert_mp4_to_ts, get_tile_wrap_lr, set_tile_wrap_lr, get_serviceapp_autoconfigure, set_serviceapp_autoconfigure, get_debug_logging, set_debug_logging, get_force_exteplayer, set_force_exteplayer, get_download_quality, set_download_quality, get_download_quality_label, get_stream_quality, set_stream_quality, get_stream_quality_label, get_download_extra_info, set_download_extra_info, get_download_extra_info_label, get_live_tv_background, set_live_tv_background, get_download_subfolder, set_download_subfolder, get_lcd_icon_mode, set_lcd_icon_mode, get_lcd_icon_mode_label, get_subtitle_mode, set_subtitle_mode, get_subtitle_mode_label
+from downloader import Downloader, get_save_dir, set_save_dir, get_content_length, format_size, get_auto_convert, set_auto_convert, convert_mp4_to_ts, get_tile_wrap_lr, set_tile_wrap_lr, get_serviceapp_autoconfigure, set_serviceapp_autoconfigure, get_debug_logging, set_debug_logging, get_force_exteplayer, set_force_exteplayer, get_download_quality, set_download_quality, get_download_quality_label, get_stream_quality, set_stream_quality, get_stream_quality_label, get_download_extra_info, set_download_extra_info, get_download_extra_info_label, get_live_tv_background, set_live_tv_background, get_download_subfolder, set_download_subfolder, get_lcd_icon_mode, set_lcd_icon_mode, get_lcd_icon_mode_label, get_subtitle_mode, set_subtitle_mode, get_subtitle_mode_label, get_option, toggle_option, get_parallel_downloads, set_parallel_downloads, get_parallel_downloads_label
 from download_manager import OeMediathekDownloadManagerScreen
+from cover import cover_helper, get_cover_enabled, set_cover_enabled
+from filters import FILTERS, get_active_filter_text, get_filter_text, get_filter_value, is_filter_active, set_filter_value
+from layout import ListPictureMixin, panel_skin, scale_point, scale_size, scale_skin, show_list_pictures
 from Screens.MessageBox import MessageBox as _MessageBox  # für Download-Notification
 
 LOGO_DIR = os.path.join(os.path.dirname(__file__), "logos")
@@ -122,8 +132,9 @@ except Exception:
     PLUGIN_VERSION = "?"
 
 
-# Download-Queue: aktiver Downloader, wartende Items, ausstehende Benachrichtigung
-_active_downloader  = None
+# Download-Queue: laufende Downloader, wartende Items, ausstehende Benachrichtigung
+_active_downloads   = []    # laufende Downloader, der aelteste zuerst
+_dl_lock            = threading.RLock()  # die Downloads melden sich aus eigenen Threads
 _download_queue     = []    # Liste von {"title": ..., "url": ..., "topic": ..., "description": ..., "duration": ...}
 _bg_download_result = None  # None | "ok" | "cancelled" | "err:<meldung>"
 _user_cancelled_all = False  # True wenn "Alle abbrechen" gedrückt wurde
@@ -420,6 +431,8 @@ LIVE_STREAM_GROUPS = [
 
 _LIVESTREAMS = "livestreams"  # Sentinel fuer SOURCES-Weiche
 _UHD_KACHEL  = "uhd_kachel"  # Sentinel fuer ZDF-UHD-Screen
+_HISTORY_KACHEL   = "Zuletzt abgespielt"
+_CATEGORY_KACHELN = ("Filme", "Serien", "Dokus")
 
 SOURCES = [
     # Seite 1
@@ -427,15 +440,19 @@ SOURCES = [
     ("Alle Mediatheken", get_all_highlights,     "alle.png"),
     ("Live-Streams",     _LIVESTREAMS,           "live_streams.png"),
     ("Live-Events",      None,                   "live_events.png"),
+    (_HISTORY_KACHEL,    get_history,            "zuletzt.png"),
+    ("Filme",            get_movies,             "filme.png"),
+    ("Serien",           get_series,             "serien.png"),
+    ("Dokus",            get_documentaries,      "dokus.png"),
     ("ARD Mediathek",    get_ard_highlights,     "ard.png"),
     ("ZDF Mediathek",    get_zdf_highlights,     "zdf.png"),
     ("ZDF UHD",          _UHD_KACHEL,            "zdf_uhd.png"),
     ("Arte",             get_arte_highlights,    "arte.png"),
+    # Seite 2
     ("3sat",             get_3sat_highlights,    "3sat.png"),
     ("NDR Mediathek",    get_ndr_highlights,     "ndr.png"),
     ("WDR Mediathek",    get_wdr_highlights,     "wdr.png"),
     ("BR Mediathek",     get_br_highlights,      "br.png"),
-    # Seite 2
     ("MDR Mediathek",    get_mdr_highlights,     "mdr.png"),
     ("HR Mediathek",     get_hr_highlights,      "hr.png"),
     ("SWR Mediathek",    get_swr_highlights,     "swr.png"),
@@ -445,14 +462,13 @@ SOURCES = [
     ("ZDF Neo",          get_zdfneo_highlights,  "zdfneo.png"),
     ("KiKA",             get_kika_highlights,    "kika.png"),
     ("Phoenix",          get_phoenix_highlights, "phoenix.png"),
-    # Seite 2 (Forts.)
+    # Seite 3
     ("Radio Bremen",     get_radio_bremen_highlights, "radio_bremen.png"),
     ("funk",             get_funk_highlights,         "funk.png"),
     ("ARD alpha",        get_ard_alpha_highlights,    "ard_alpha.png"),
     ("ONE",              get_one_highlights,          "one.png"),
     ("tagesschau24",     get_tagesschau24_highlights, "tagesschau24.png"),
     ("DW",               get_dw_highlights,           "dw.png"),
-    # Seite 3
     ("ORF",              get_orf_highlights,          "orf.png"),
     ("SRF",              get_srf_highlights,          "srf.png"),
 ]
@@ -686,8 +702,8 @@ def _update_scrollbar_widget(screen, sb_x, sb_y0, sb_rh, rows):
         max_scroll = max(1, total - rows)
         scroll_pos = max(0, min(screen._list_scroll, max_scroll))
         thumb_y    = sb_y0 + int(round((track_h - thumb_h) * (float(scroll_pos) / max_scroll)))
-        screen["scrollbar_thumb"].instance.resize(eSize(thumb_w, thumb_h))
-        screen["scrollbar_thumb"].instance.move(ePoint(sb_x - overhang, thumb_y))
+        screen["scrollbar_thumb"].instance.resize(scale_size(thumb_w, thumb_h))
+        screen["scrollbar_thumb"].instance.move(scale_point(sb_x - overhang, thumb_y))
     except Exception:
         pass
 
@@ -816,10 +832,12 @@ def _tmdb_opener():
     """Funktion (session, suchbegriff) zum Oeffnen des separat installierten
     TMDb-Plugins oder None. Enigma2 laedt dessen Module beim Start, ein eigener
     Import ist daher nicht noetig. VTi und OpenATV haben unterschiedliche
-    Plugins unter demselben Namen: OpenATV bietet open_search() in plugin.py,
-    die VTi-Variante den Bildschirm tmdbScreen (Modus 2 = Suche nach Text)."""
+    Plugins unter demselben Namen: OpenATV bietet in plugin.py open_search()
+    (bis 1.3.1) oder pluginHelper.openSearch() (ab 1.3.2), die VTi-Variante
+    den Bildschirm tmdbScreen (Modus 2 = Suche nach Text)."""
     import sys
-    open_search = getattr(sys.modules.get("Plugins.Extensions.tmdb.plugin"), "open_search", None)
+    plugin = sys.modules.get("Plugins.Extensions.tmdb.plugin")
+    open_search = getattr(plugin, "open_search", None) or getattr(getattr(plugin, "pluginHelper", None), "openSearch", None)
     if open_search:
         return lambda session, query: open_search(session, query, "")
     screen = getattr(sys.modules.get("Plugins.Extensions.tmdb.tmdb"), "tmdbScreen", None)
@@ -1197,7 +1215,7 @@ class OeMediathekAlphaPickerScreen(_LcdIconSummaryMixin, Screen):
     skin = ""
 
     def __init__(self, session):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(self._make_skin())
         Screen.__init__(self, session)
         self.selected = 0
 
@@ -1232,7 +1250,7 @@ class OeMediathekAlphaPickerScreen(_LcdIconSummaryMixin, Screen):
             c = self.selected % _ALPHA_COLS
             x = _ALPHA_X0 + c * _ALPHA_CW
             y = _ALPHA_Y0 + r * _ALPHA_CH
-            self["selector"].instance.move(ePoint(x, y))
+            self["selector"].instance.move(scale_point(x, y))
         except Exception:
             pass
 
@@ -1310,7 +1328,7 @@ class OeMediathekInfoScreen(_LcdIconSummaryMixin, Screen):
             """
 
     def __init__(self, session, title, description, duration):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(self._make_skin())
         Screen.__init__(self, session)
         
         self["title_label"] = Label(_b(title))
@@ -1354,45 +1372,68 @@ class OeMediathekInfoScreen(_LcdIconSummaryMixin, Screen):
 # Download-Queue
 # ------------------------------------------------------------------
 
-def _bg_download_done(fp):
+def _release_download(download):
+    """Nimmt einen Downloader aus der Liste der laufenden. Gibt False zurueck,
+    wenn er schon entfernt war."""
+    if download not in _active_downloads:
+        return False
+    _active_downloads.remove(download)
+    return True
+
+
+def _find_active_download(url):
+    """Laufender Download dieser URL, waehrend der TS-Konvertierung nicht mehr."""
+    for download in list(_active_downloads):
+        if download._oem_queue_item["url"] == url and not download._converting:
+            return download
+    return None
+
+
+def _get_cancel_choices():
+    """Was sich einzeln abbrechen laesst: laufende Downloads und solche, die
+    auf einen neuen Versuch warten. Liste von (Titel, Downloader oder Queue-Eintrag)."""
+    with _dl_lock:
+        choices = [(_b(dl.title), dl) for dl in _active_downloads]
+        if _oem_retry_state.get("waiting"):
+            choices += [(_b(item["title"]) + _b(" (wartet)"), item) for item in _download_queue if item.get("_oem_retry_count")]
+    return choices
+
+
+def _record_failure(title, short_reason):
+    title = _b(title)
+    _failed_downloads.append((title, short_reason))
+    _oem_retry_state["last_error"] = "%s (%s)" % (title, short_reason) if title else short_reason
+    _oem_retry_state["failed_count"] = len(_failed_downloads)
+    _oem_retry_state["message"] = "Download fehlgeschlagen: %s" % short_reason
+
+
+def _bg_download_done(download, fp):
     """on_done-Callback für Hintergrund-Downloads: konvertiert ggf. zu TS, dann Queue weiter."""
-    global _succeeded_downloads
+    cover_helper.save_for_download(fp, download._oem_queue_item.get("website"))
     if get_auto_convert() and fp and fp.lower().endswith(".mp4"):
-        if _active_downloader is not None:
-            _active_downloader._converting = True
-        convert_mp4_to_ts(fp, on_done=lambda ts: _bg_convert_done(), on_error=lambda e: _bg_convert_error(e))
+        download._converting = True
+        convert_mp4_to_ts(fp, on_done=lambda ts: _bg_convert_done(download), on_error=lambda e: _bg_convert_error(download, e))
     else:
-        _succeeded_downloads += 1
-        _queue_next()
+        _bg_convert_done(download)
 
 
-def _bg_convert_done():
+def _bg_convert_done(download):
     global _succeeded_downloads
-    if _active_downloader is not None:
-        _active_downloader._converting = False
-    _succeeded_downloads += 1
-    _queue_next()
+    with _dl_lock:
+        if _release_download(download):
+            _succeeded_downloads += 1
+            _queue_next()
 
 
-def _bg_convert_error(err):
+def _bg_convert_error(download, err):
     """on_error-Callback von convert_mp4_to_ts(): Die eigentliche MP4 kam
     korrekt an, nur die anschliessende TS-Konvertierung ist gescheitert -
     trotzdem als Fehler verbuchen statt ihn stillschweigend zu verschlucken
     (vorher wurde hier nur _queue_next() aufgerufen, ohne jede Meldung)."""
-    global _failed_downloads
-    active = _active_downloader
-    title = getattr(active, "title", "") if active else ""
-    try:
-        title_str = title.decode("utf-8", "replace") if isinstance(title, bytes) else str(title)
-    except Exception:
-        title_str = ""
-    if active is not None:
-        active._converting = False
-    short_reason = "TS-Konvertierung fehlgeschlagen"
-    _failed_downloads.append((title_str, short_reason))
-    _oem_retry_state["last_error"] = "%s (%s)" % (title_str, short_reason) if title_str else short_reason
-    _oem_retry_state["failed_count"] = len(_failed_downloads)
-    _queue_next()
+    with _dl_lock:
+        if _release_download(download):
+            _record_failure(download.title, "TS-Konvertierung fehlgeschlagen")
+            _queue_next()
 
 
 # Retry-Status fuer automatische Wiederholungsversuche nach einem
@@ -1408,43 +1449,47 @@ def _oem_download_status():
 
 def _oem_retry_now():
     """Startet einen wartenden automatischen Retry sofort und genau einmal."""
-    if not _oem_retry_state.get("waiting"):
-        return
-    _oem_retry_state["token"] += 1
-    _oem_retry_state["waiting"] = False
-    _oem_retry_state["until"] = 0
-    _oem_retry_state["message"] = "Erneuter Versuch wird gestartet ..."
-    _queue_next()
-
-
-def _cancel_current_download():
-    if _oem_retry_state.get("waiting"):
+    with _dl_lock:
+        if not _oem_retry_state.get("waiting"):
+            return
         _oem_retry_state["token"] += 1
         _oem_retry_state["waiting"] = False
         _oem_retry_state["until"] = 0
-        _oem_retry_state["message"] = "Retry vom Benutzer abgebrochen."
-        if _download_queue:
-            _download_queue.pop(0)
+        _oem_retry_state["message"] = "Erneuter Versuch wird gestartet ..."
         _queue_next()
-        return
-    if _active_downloader:
-        _active_downloader.cancel()
+
+
+def _cancel_current_download(download):
+    """Bricht einen Download ab, download ist ein Wert aus _get_cancel_choices()."""
+    global _download_queue
+    with _dl_lock:
+        if download in _active_downloads:
+            download.cancel()
+        elif any(x is download for x in _download_queue):
+            _download_queue = [x for x in _download_queue if x is not download]
+            if _oem_retry_state.get("waiting") and not any(x.get("_oem_retry_count") for x in _download_queue):
+                _oem_retry_state["token"] += 1
+                _oem_retry_state["waiting"] = False
+                _oem_retry_state["until"] = 0
+                _oem_retry_state["message"] = "Retry vom Benutzer abgebrochen."
+                _queue_next()
 
 
 def _cancel_all_downloads():
     global _download_queue, _user_cancelled_all, _failed_downloads, _succeeded_downloads
-    _oem_retry_state["token"] += 1
-    _oem_retry_state["waiting"] = False
-    _oem_retry_state["until"] = 0
-    _oem_retry_state["message"] = "Downloads vom Benutzer abgebrochen."
-    _oem_retry_state["last_error"] = ""
-    _oem_retry_state["failed_count"] = 0
-    _download_queue = []
-    _failed_downloads = []
-    _succeeded_downloads = 0
-    if _active_downloader:
-        _user_cancelled_all = True
-        _active_downloader.cancel()
+    with _dl_lock:
+        _oem_retry_state["token"] += 1
+        _oem_retry_state["waiting"] = False
+        _oem_retry_state["until"] = 0
+        _oem_retry_state["message"] = "Downloads vom Benutzer abgebrochen."
+        _oem_retry_state["last_error"] = ""
+        _oem_retry_state["failed_count"] = 0
+        _download_queue = []
+        _failed_downloads = []
+        _succeeded_downloads = 0
+        _user_cancelled_all = bool(_active_downloads)
+        for download in _active_downloads:
+            download.cancel()
 
 
 def _cancel_queued_download(url):
@@ -1452,18 +1497,22 @@ def _cancel_queued_download(url):
     Warteschlange (per URL). Gibt True zurueck, wenn ein Eintrag entfernt
     wurde."""
     global _download_queue
-    before = len(_download_queue)
-    _download_queue = [e for e in _download_queue if e.get("url") != url]
-    return len(_download_queue) != before
+    with _dl_lock:
+        before = len(_download_queue)
+        _download_queue = [e for e in _download_queue if e.get("url") != url]
+        return len(_download_queue) != before
 
 
 def _queue_next():
-    """Startet den nächsten Download aus der Queue, oder meldet alle fertig."""
-    global _active_downloader, _download_queue, _bg_download_result, _user_cancelled_all
-    if _oem_retry_state.get("waiting"):
-        return
-    if not _download_queue:
-        _active_downloader  = None
+    """Startet Downloads aus der Queue, solange Plätze frei sind, oder meldet alle fertig."""
+    global _bg_download_result, _user_cancelled_all
+    with _dl_lock:
+        if _oem_retry_state.get("waiting"):
+            return
+        while _download_queue and len(_active_downloads) < get_parallel_downloads():
+            _start_download(_download_queue.pop(0))
+        if _active_downloads or _download_queue:
+            return
         _oem_retry_state["message"] = ""
         _oem_retry_state["attempt"] = 0
         if _user_cancelled_all:
@@ -1490,8 +1539,11 @@ def _queue_next():
         else:
             _bg_download_result = "ok"
             _notify_downloads_done()
-        return
-    item = _download_queue.pop(0)
+
+
+def _start_download(item):
+    """Nur aus _queue_next() aufrufen (_dl_lock ist dort gesperrt)."""
+    dl = None
     try:
         dl = Downloader(
             item["url"],
@@ -1501,12 +1553,14 @@ def _queue_next():
             duration=item.get("duration"),
             target_dir=item.get("target_dir"),
             subtitle_url=item.get("subtitle_url"),
-            on_done=_bg_download_done,
-            on_error=lambda msg: _queue_error(msg),
+            used_names=[os.path.splitext(x.filepath)[0] for x in _active_downloads],
         )
+        dl.on_done = lambda fp: _bg_download_done(dl, fp)
+        dl.on_error = lambda msg: _queue_error(dl, msg)
         dl.on_progress = lambda *a: None
         dl._oem_queue_item = item
-        _active_downloader = dl
+        dl._converting = False
+        _active_downloads.append(dl)
         dl.start()
         # Statusmeldung eines vorherigen Fehlers/Abbruchs nicht stehen lassen,
         # sobald ein neuer Download tatsaechlich anlaeuft - sonst zeigt der
@@ -1514,9 +1568,10 @@ def _queue_next():
         # weitere Downloads erfolgreich laufen.
         _oem_retry_state["message"] = ""
         _oem_retry_state["attempt"] = 0
-    except Exception:
-        _log("_queue_next Fehler: " + _fmt_exc())
-        _queue_next()
+    except Exception as e:
+        _log("_start_download Fehler: " + _fmt_exc())
+        _release_download(dl)
+        _record_failure(item.get("title", ""), _classify_download_error(str(e))[1])
 
 
 def _classify_download_error(text):
@@ -1544,64 +1599,53 @@ def _classify_download_error(text):
     return False, short
 
 
-def _queue_error(msg):
+def _queue_error(download, msg):
     """on_error-Callback des Downloaders: Permanente Fehler (siehe
     _classify_download_error) sowie temporaere Fehler nach Ausschoepfen von
     MAX_QUEUE_RETRIES werden sofort als gescheitert verbucht und die Queue
     laeuft mit dem naechsten Eintrag weiter. Nur ein noch nicht ausgeschoepfter
     temporaerer Fehler wird mit steigendem Backoff (15/30/60s) automatisch
-    erneut versucht."""
-    global _active_downloader, _download_queue, _user_cancelled_all, _failed_downloads
-    text = str(msg)
-    active = _active_downloader
-    item = getattr(active, "_oem_queue_item", None) if active else None
-    title = item.get("title") if item else getattr(active, "title", "")
-    try:
-        title_str = title.decode("utf-8", "replace") if isinstance(title, bytes) else str(title)
-    except Exception:
-        title_str = ""
-    _active_downloader = None
-    # Benutzerabbruch am Flag des Downloaders erkennen, nicht am Meldungstext:
-    # "Verbindung abgebrochen (keine Daten mehr empfangen)" ist ein echter
-    # Fehler und muss wiederholt werden.
-    cancelled = _user_cancelled_all or bool(getattr(active, "_cancelled", False))
-    if item is not None and not cancelled:
-        is_permanent, short_reason = _classify_download_error(text)
+    erneut versucht, andere laufende Downloads laufen dabei weiter."""
+    with _dl_lock:
+        if not _release_download(download):
+            return
+        title = _b(download.title)
+        # Benutzerabbruch am Flag des Downloaders erkennen, nicht am Meldungstext:
+        # "Verbindung abgebrochen (keine Daten mehr empfangen)" ist ein echter
+        # Fehler und muss wiederholt werden.
+        if _user_cancelled_all or download._cancelled:
+            # Kein Fehler-Eintrag, einfach mit der Queue weiter.
+            _oem_retry_state["message"] = "Download abgebrochen: %s" % title if title else "Download abgebrochen."
+            _queue_next()
+            return
+        item = download._oem_queue_item
+        is_permanent, short_reason = _classify_download_error(str(msg))
         retry = int(item.get("_oem_retry_count", 0)) + 1
-        if not is_permanent and retry <= MAX_QUEUE_RETRIES:
-            item["_oem_retry_count"] = retry
-            delay = min(60, 15 * (2 ** (retry - 1)))
-            _download_queue.insert(0, item)
-            _oem_retry_state["token"] += 1
-            token = _oem_retry_state["token"]
-            _oem_retry_state["waiting"] = True
-            _oem_retry_state["until"]   = time.time() + delay
-            _oem_retry_state["attempt"] = retry
-            _oem_retry_state["message"] = "Download fehlgeschlagen, neuer Versuch in %d Sekunden." % delay
+        if is_permanent or retry > MAX_QUEUE_RETRIES:
+            # Endgueltig gescheitert, aber die Warteschlange macht garantiert weiter.
+            _record_failure(title, short_reason)
+            _queue_next()
+            return
+        item["_oem_retry_count"] = retry
+        delay = min(60, 15 * (2 ** (retry - 1)))
+        _download_queue.insert(0, item)
+        _oem_retry_state["token"] += 1
+        token = _oem_retry_state["token"]
+        _oem_retry_state["waiting"] = True
+        _oem_retry_state["until"]   = time.time() + delay
+        _oem_retry_state["attempt"] = retry
+        _oem_retry_state["message"] = "Download fehlgeschlagen, neuer Versuch in %d Sekunden." % delay
 
-            def _retry_later():
+        def _retry_later():
+            with _dl_lock:
                 if _oem_retry_state.get("waiting") and _oem_retry_state.get("token") == token:
                     _oem_retry_state["waiting"] = False
                     _oem_retry_state["until"] = 0
                     _oem_retry_state["message"] = "Automatischer Retry wird gestartet ..."
                     _queue_next()
-            timer = threading.Timer(delay, _retry_later)
-            timer.daemon = True
-            timer.start()
-            return
-        # Permanenter Fehler oder Retry-Limit ausgeschoepft: endgueltig
-        # gescheitert, aber die Warteschlange macht garantiert weiter.
-        _failed_downloads.append((title_str, short_reason))
-        _oem_retry_state["last_error"] = "%s (%s)" % (title_str, short_reason) if title_str else short_reason
-        _oem_retry_state["failed_count"] = len(_failed_downloads)
-        _oem_retry_state["message"] = "Download fehlgeschlagen: %s" % short_reason
-    elif cancelled:
-        # Benutzer hat genau diesen einen Download abgebrochen (nicht "Alle
-        # abbrechen") - kein Fehler-Eintrag, einfach mit der Queue weiter.
-        _oem_retry_state["message"] = "Download abgebrochen: %s" % title_str if title_str else "Download abgebrochen."
-    _oem_retry_state["waiting"] = False
-    _oem_retry_state["until"] = 0
-    _queue_next()
+        timer = threading.Timer(delay, _retry_later)
+        timer.daemon = True
+        timer.start()
 
 
 def _oem_queue_size_probe(item):
@@ -1623,20 +1667,10 @@ def _oem_queue_size_probe(item):
     t.start()
 
 
-def _enqueue_download(title, url, topic, description, duration, target_dir=None, subtitle_url=None):
+def _enqueue_download(title, url, topic, description, duration, target_dir=None, subtitle_url=None, website=""):
     """Reiht einen Download ein und startet ihn sofort, falls gerade nichts
     laeuft. Gibt "queued", "started" oder "duplicate" zurueck."""
-    global _active_downloader, _download_queue, _failed_downloads, _succeeded_downloads
-    if _is_download_pending(url):
-        return "duplicate"
-    # Neuer Durchlauf aus komplettem Leerlauf: Fehler-/Erfolgszaehler des
-    # vorigen Durchlaufs nicht mitschleppen (sonst bliebe z.B. ein alter
-    # "last_error" auch nach erfolgreichen neuen Downloads stehen).
-    if _active_downloader is None and not _download_queue and not _oem_retry_state.get("waiting"):
-        _failed_downloads = []
-        _succeeded_downloads = 0
-        _oem_retry_state["last_error"] = ""
-        _oem_retry_state["failed_count"] = 0
+    global _user_cancelled_all, _failed_downloads, _succeeded_downloads
     entry = {
         "title":       title,
         "url":         url,
@@ -1645,18 +1679,26 @@ def _enqueue_download(title, url, topic, description, duration, target_dir=None,
         "duration":    duration,
         "target_dir":  target_dir,
         "subtitle_url": subtitle_url,
+        "website":     website,
         "_oem_size":       0,
         "_oem_size_ready": False,
     }
-    _oem_queue_size_probe(entry)
-    active_thread = _active_downloader._thread if _active_downloader else None
-    if active_thread is not None and active_thread.is_alive():
+    with _dl_lock:
+        if _is_download_pending(url):
+            return "duplicate"
+        # Neuer Durchlauf aus komplettem Leerlauf: Fehler-/Erfolgszaehler des
+        # vorigen Durchlaufs nicht mitschleppen (sonst bliebe z.B. ein alter
+        # "last_error" auch nach erfolgreichen neuen Downloads stehen).
+        if not _active_downloads and not _download_queue and not _oem_retry_state.get("waiting"):
+            _failed_downloads = []
+            _succeeded_downloads = 0
+            _oem_retry_state["last_error"] = ""
+            _oem_retry_state["failed_count"] = 0
+        _user_cancelled_all = False
+        _oem_queue_size_probe(entry)
         _download_queue.append(entry)
-        return "queued"
-    _active_downloader = None
-    _download_queue.append(entry)
-    _queue_next()
-    return "started"
+        _queue_next()
+        return "queued" if any(x is entry for x in _download_queue) else "started"
 
 
 def _is_download_pending(url):
@@ -1664,10 +1706,8 @@ def _is_download_pending(url):
     Warteschlange steht (fuer das Download-Icon in der Episodenliste)."""
     if not url:
         return False
-    if _active_downloader is not None:
-        t = _active_downloader._thread
-        if t is not None and t.is_alive() and _active_downloader.url == url:
-            return True
+    if _find_active_download(url):
+        return True
     for entry in _download_queue:
         if entry.get("url") == url:
             return True
@@ -1826,7 +1866,7 @@ class OeMediathekMainScreen(_LcdIconSummaryMixin, Screen):
     def __init__(self, session):
         global _plugin_open
         _plugin_open = True
-        self.skin = self._make_skin()
+        self.skin = scale_skin(self._make_skin())
         _log("MainScreen init")
         Screen.__init__(self, session)
         self.onClose.append(self.__on_plugin_close)
@@ -1953,11 +1993,8 @@ class OeMediathekMainScreen(_LcdIconSummaryMixin, Screen):
         self._update_legend()
 
     def _update_download_hint(self):
-        t = _active_downloader and _active_downloader._thread
-        converting = _active_downloader and getattr(_active_downloader, "_converting", False)
-        active = (t and t.is_alive()) or converting
-        if active or _download_queue:
-            n = len(_download_queue) + (1 if active else 0)
+        n = len(_download_queue) + len(_active_downloads)
+        if n:
             self["hint_yellow"].setText(_b("Downloads (%d)" % n))
             if not getattr(self, "_dl_poll_timer", None):
                 self._dl_poll_timer = eTimer()
@@ -1973,16 +2010,16 @@ class OeMediathekMainScreen(_LcdIconSummaryMixin, Screen):
                 self._dl_poll_timer = None
 
     def open_download_manager(self):
-        t = _active_downloader and _active_downloader._thread
-        converting = _active_downloader and getattr(_active_downloader, "_converting", False)
-        if not ((t and t.is_alive()) or _download_queue or converting):
+        if not (_active_downloads or _download_queue):
             return
         self.session.open(
             OeMediathekDownloadManagerScreen,
-            lambda: _active_downloader,
+            lambda: list(_active_downloads),
             lambda: _download_queue,
             _cancel_all_downloads,
             _cancel_current_download,
+            _get_cancel_choices,
+            OeMediathekPickerScreen,
             _oem_download_status,
             _oem_retry_now,
         )
@@ -2053,8 +2090,8 @@ class OeMediathekMainScreen(_LcdIconSummaryMixin, Screen):
             is_active = (i == self.main_page)
             w = w_act if is_active else w_inact
             try:
-                widget.instance.resize(eSize(w, h))
-                widget.instance.move(ePoint(x, y))
+                widget.instance.resize(scale_size(w, h))
+                widget.instance.move(scale_point(x, y))
                 widget.instance.setBackgroundColor(col_active if is_active else col_inactive)
                 widget.instance.invalidate()
                 widget.show()
@@ -2088,7 +2125,7 @@ class OeMediathekMainScreen(_LcdIconSummaryMixin, Screen):
         try:
             tile_idx = self.selected % TILES_PER_PAGE
             x, y = TILE_POSITIONS[tile_idx]
-            self["selector"].instance.move(ePoint(x, y))
+            self["selector"].instance.move(scale_point(x, y))
         except Exception as e:
             _log("selector: " + str(e))
 
@@ -2440,7 +2477,7 @@ class OeMediathekSearchHistoryScreen(_LcdIconSummaryMixin, _CustomListMixin, Scr
             )
 
     def __init__(self, session):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(self._make_skin())
         Screen.__init__(self, session)
         self._sb_x  = 1330 if IS_FHD else 890
         self._sb_y0 = 320 if IS_FHD else 213
@@ -2623,7 +2660,7 @@ class OeMediathekPickerScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
         """choices: list of (label, value). Schließt mit value oder None."""
         rows = max(1, min(len(choices), 8))
         self._CL_ROWS = rows
-        self.skin = OeMediathekPickerScreen._build_skin(rows)
+        self.skin = scale_skin(OeMediathekPickerScreen._build_skin(rows))
         Screen.__init__(self, session)
         if IS_FHD:
             rh, ph = 56, rows * 56 + 258
@@ -2830,6 +2867,34 @@ def _save_group_state(order_file, mode, groups):
 
 
 # ------------------------------------------------------------------
+# Filter-Auswahl (Fassungen, Trailer, Sprache)
+# ------------------------------------------------------------------
+def _open_filter(session, callback):
+    """Auswahl, was gefiltert wird, danach der Wert. callback nur bei Aenderung."""
+    def _value_chosen(name, value):
+        if value and value != get_filter_value(name):
+            set_filter_value(name, value)
+            callback()
+
+    def _name_chosen(name):
+        for key, _, title, values in FILTERS:
+            if key == name:
+                session.openWithCallback(
+                    lambda value: _value_chosen(name, value),
+                    OeMediathekPickerScreen,
+                    title=_b(title) + _b(":"),
+                    choices=[(_b(label), value) for label, value in values],
+                )
+
+    session.openWithCallback(
+        _name_chosen,
+        OeMediathekPickerScreen,
+        title="Filter",
+        choices=[(_b(title) + _b(": ") + _b(get_filter_text(key)), key) for key, _, title, _values in FILTERS],
+    )
+
+
+# ------------------------------------------------------------------
 # Live-Streams-Screen  (flache Liste aller Sender-Livestreams)
 # ------------------------------------------------------------------
 class OeMediathekLivestreamScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
@@ -2906,7 +2971,7 @@ class OeMediathekLivestreamScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen
             )
 
     def __init__(self, session, streams=None, title=None):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(panel_skin(self._make_skin(), "description_text"))
         Screen.__init__(self, session)
         self._sb_x  = 1142 if IS_FHD else 766
         self._sb_y0 = 150 if IS_FHD else 97
@@ -3127,7 +3192,7 @@ class OeMediathekLivestreamScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen
                 flat_idx = 0
             play_stream_async(self.session, url, name, is_live=True,
                               autoconfigure_serviceapp=get_serviceapp_autoconfigure(),
-                              streams=flat, stream_index=flat_idx)
+                              streams=flat, stream_index=flat_idx, channel=name)
 
     def key_red(self):
         if self._streams is not None:
@@ -3281,7 +3346,7 @@ class OeMediathekLiveScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
             )
 
     def __init__(self, session, streams=None, title=None):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(panel_skin(self._make_skin(), "info_text"))
         Screen.__init__(self, session)
         self._sb_x  = 1142 if IS_FHD else 766
         self._sb_y0 = 140 if IS_FHD else 90
@@ -3576,7 +3641,7 @@ class OeMediathekLiveScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
                 flat_idx = 0
             play_stream_async(self.session, url, name, is_live=True,
                               autoconfigure_serviceapp=get_serviceapp_autoconfigure(),
-                              streams=flat, stream_index=flat_idx)
+                              streams=flat, stream_index=flat_idx, channel=name)
 
     def key_red(self):
         if self._streams is not None:
@@ -3683,7 +3748,7 @@ def _scroll_set_pos(widget, pos):
 # ------------------------------------------------------------------
 # Inhalts-Screen  (Split-Screen Card Layout mit Deep-Fetch)
 # ------------------------------------------------------------------
-class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
+class OeMediathekScreen(ListPictureMixin, _LcdIconSummaryMixin, Screen):
 
     @staticmethod
     def _make_skin():
@@ -3769,14 +3834,18 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             )
 
     def __init__(self, session, source_name, loader, force_uhd=False, zdf_uhd_static=False, initial_search=None):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(panel_skin(self._make_skin(), "description_text", picture=show_list_pictures()))
         _log("ContentScreen init: " + source_name)
         Screen.__init__(self, session)
+        self._picture_init()
         self.session       = session
         self.source_name   = source_name
         self.loader        = loader
         self.force_uhd     = force_uhd
         self.zdf_uhd_static = zdf_uhd_static
+        self._is_history   = source_name == _HISTORY_KACHEL
+        self._is_category  = source_name in _CATEGORY_KACHELN
+        self._page_offsets = {}  # mit Filter kann eine Seite mehrere Abfragen brauchen
 
         self.page            = 0
         self.mode            = MODE_GROUPS
@@ -4022,6 +4091,9 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
     def _start_fetch(self):
         if self._fetching:
             return
+        if self._is_history:
+            self._show_history()
+            return
         _log("Fetch Seite %d" % self.page)
         self._fetching     = True
         self._fetch_target = "groups"
@@ -4036,7 +4108,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
 
     def _fetch_thread(self):
         try:
-            if self.sort_mode in ("az", "za"):
+            if self.sort_mode in ("az", "za") and not self._is_category:
                 if self.page == 0:
                     self._az_topics_cache = None
                 if self._az_topics_cache is None:
@@ -4064,9 +4136,25 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                     min_duration=self.min_duration,
                     sort_by=self.sort_mode,
                 )
+                api_offset += FETCH_SIZE
+                if self.source_name != "Meine Favoriten" and is_filter_active():
+                    # Der Filter kann fast alles aussortieren, dann noch etwas nachladen
+                    rounds = 1
+                    while len(res) < 30 and rc >= FETCH_SIZE and rounds < 4 and api_offset < total:
+                        more, total, rc = self.loader(
+                            offset=api_offset,
+                            size=FETCH_SIZE,
+                            search_term=self.current_search,
+                            min_duration=self.min_duration,
+                            sort_by=self.sort_mode,
+                        )
+                        res += more
+                        api_offset += FETCH_SIZE
+                        rounds += 1
+                self._page_offsets[self.page + 1] = api_offset
                 self._fetch_result = res
                 self._fetch_total  = total
-                self._fetch_next_api_offset = api_offset + FETCH_SIZE
+                self._fetch_next_api_offset = api_offset
                 self._fetch_last_rc_full    = (rc >= FETCH_SIZE)
         except Exception:
             self._fetch_error = _fmt_exc()
@@ -4098,15 +4186,17 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
 
         if not raw and self.page == 0:
             if self.source_name != "Meine Favoriten":
-                self["status_label"].setText("Keine Inhalte gefunden.")
+                self["status_label"].setText(self._with_filter("Keine Inhalte gefunden."))
                 self._set_list([])
+                self._loaded = True
+                self._update_red_hint()  # Der Filter kann der Grund sein
                 return
             self.groups = []
             self.groups_filtered = []
             self._show_groups()
             return
 
-        if self.sort_mode in ("az", "za"):
+        if self.sort_mode in ("az", "za") and not self._is_category:
             self._has_more = getattr(self, "_fetch_az_has_more", False)
             self._paged_total    = self._fetch_total
             self._paged_has_more = self._has_more
@@ -4117,7 +4207,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             self._paged_has_more = self._has_more
         self.all_items = raw
 
-        self.groups          = _build_groups(raw, self.sort_mode)
+        # Kategorien sortiert schon der Server
+        self.groups          = _build_groups(raw, "timestamp" if self._is_category else self.sort_mode)
         self.groups_filtered = _relevance_sort(self.groups, self.current_search)
         self.groups_filtered = _inject_direct_hits(self.groups_filtered, self.current_search)
         self._show_groups()
@@ -4137,6 +4228,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         try:
             idx = self._get_list_index()
             if idx is None or idx < 0:
+                self._picture_clear()
                 return
             if idx == self.last_index:
                 return
@@ -4145,6 +4237,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             if self._fetching or not self._loaded:
                 return
 
+            website, channel = b"", self.source_name
             if self.mode == MODE_GROUPS:
                 self._update_red_hint()
                 self._update_blue_hint()
@@ -4153,6 +4246,11 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                     real_idx = idx - offset
                     if real_idx < len(self.groups_filtered):
                         gname, gitems = self.groups_filtered[real_idx]
+                        for it in gitems:
+                            channel = it.get("channel") or channel
+                            website = it.get("url_website") or b""
+                            if website:
+                                break
                         try:
                             gname_str = gname.decode("utf-8", "replace") if isinstance(gname, bytes) else gname
                         except Exception:
@@ -4181,7 +4279,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                             # "BACH: Ein Weihnachtswunder" ohne echten Sender-Praefix),
                             # durch das Abschneiden faelschlich nicht mehr matchen.
                             _g_cands = [_norm(gname_str)]
-                            if self.source_name in ("Alle Mediatheken", "Meine Favoriten") and ": " in gname_str:
+                            if self.source_name in ("Alle Mediatheken", "Meine Favoriten") + _CATEGORY_KACHELN and ": " in gname_str:
                                 _g_cands.append(_norm(gname_str.split(": ", 1)[1]))
                             if _t0 and _norm(_t0) in _g_cands:
                                 single_item = gitems[0]
@@ -4222,6 +4320,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                 self._update_ep_sort_hint()
                 if idx is not None and idx < len(self.cur_episodes):
                     item = self.cur_episodes[idx]
+                    website, channel = item.get("url_website") or b"", item.get("channel") or channel
                     try:
                         title = item["title"].decode("utf-8", "replace") if isinstance(item["title"], bytes) else item["title"]
                     except Exception:
@@ -4242,6 +4341,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                         ts_label = "Geplant" if ts > _time.time() else "Hinzugef\xc3\xbcgt"
                         full_text = full_text + _b("\n\n" + ts_label + ": " + ts_str)
                     self["description_text"].setText(full_text)
+            self._picture_select(website, channel)
             self._desc_scroll_restart()
         except Exception:
             pass
@@ -4296,7 +4396,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             return 0
         if self.force_uhd:
             return 0
-        if self.source_name in ("Meine Favoriten", "Alle Mediatheken"):
+        if self.source_name in ("Meine Favoriten", "Alle Mediatheken") or self._is_category:
             return 0
         if self.source_name in self._NO_SN_SOURCES:
             return 1  # nur SV
@@ -4336,6 +4436,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             status_text += " (Suche: %s)" % self.current_search
         elif self.alpha_letter:
             status_text += "  [%s]" % self.alpha_letter
+        if self.source_name != "Meine Favoriten":
+            status_text = self._with_filter(status_text)
         self["status_label"].setText(_b(status_text))
 
         # Keine Gruppen-Favoriten aber Episoden-Favoriten vorhanden → direkt wechseln.
@@ -4367,7 +4469,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                 self._fav_update_hints()
                 self._update_blue_hint()
 
-        self["hint_info"].setText(_b(self._group_menu_hint()))
+        self["hint_info"].setText(_b(""))
         self._update_page_hint()
         pos = self.cur_group_idx if restore_pos and self.cur_group_idx is not None else 0
         scroll = self.cur_group_scroll if restore_pos and self.cur_group_idx is not None else None
@@ -4382,6 +4484,79 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         self._first_desc_timer = eTimer()
         self._first_desc_timer.callback.append(self._force_first_desc)
         self._first_desc_timer.start(300, True)
+
+    def _with_filter(self, text):
+        active = "" if self.force_uhd else get_active_filter_text()
+        return _b(text) + _b("  \xc2\xb7  ") + _b(active) if active else text
+
+    def _can_filter(self):
+        return not self.force_uhd and self.source_name != "Meine Favoriten"
+
+    def _open_filter(self):
+        if not self._fetching and self._can_filter():
+            _open_filter(self.session, self._filter_changed)
+
+    def _filter_changed(self):
+        self._sv_mode = False
+        self._sn_mode = False
+        self._pre_sv_sn_state = None
+        self.alpha_letter = None
+        self._groups_next_api_offset = 0
+        self["title_label"].setText(self.source_name)
+        self._reload_favorites()  # laedt trotz des Namens die Gruppen jeder Quelle
+
+    def _show_history(self):
+        self.cur_episodes = get_history()
+        self.mode = MODE_EPISODES
+        self._loaded = True
+        self.last_index = -1
+        count = len(self.cur_episodes)
+        self["status_label"].setText(_b("%d Sendungen" % count if count else "Noch nichts abgespielt"))
+        self._set_list(self._history_labels())
+        if count:
+            self["hint_green"].setText(_b("Eintrag entfernen"))
+            self["hint_yellow"].setText(_b("Liste leeren"))
+            self._update_red_hint()
+            self._update_blue_hint()
+            self._update_info_hint()
+        else:
+            self._set_hint_menu("")
+            for name in ("description_text", "hint_red", "hint_green", "hint_yellow", "hint_blue", "hint_info"):
+                self[name].setText(_b(""))
+
+    def _history_labels(self):
+        labels = []
+        for it in self.cur_episodes:
+            channel = it.get("channel") or b""
+            group = it.get("group") or b""
+            # Der Sender steht schon am Ende der Zeile
+            prefix = _channel_display_name(channel) + b": "
+            if group.startswith(prefix):
+                group = group[len(prefix):]
+            url = it.get("stream_url_hd") or it.get("stream_url_sd") or b""
+            labels.append(_episode_label(it["title"], group, watched=is_watched(url), season=it.get("season"), episode=it.get("episode"), channel_bytes=channel))
+        return labels
+
+    def _remove_history_entry(self):
+        idx = self._get_list_index()
+        if idx is not None and idx < len(self.cur_episodes):
+            remove_from_history(self.cur_episodes[idx])
+            self._show_history()
+            self._list_focus(min(idx, max(0, len(self.cur_episodes) - 1)))
+
+    def _clear_history(self):
+        def _chosen(value):
+            if value:
+                clear_history()
+                self._show_history()
+
+        if self.cur_episodes:
+            self.session.openWithCallback(
+                _chosen,
+                OeMediathekPickerScreen,
+                title="Liste wirklich leeren?",
+                choices=[(_b("Nein"), False), (_b("Ja"), True)],
+            )
 
     def _prefetch_sv_sn(self, mode):
         """Laedt bis zu 1000 Eintraege bevor SV/SN-Datepicker geoeffnet wird."""
@@ -4657,7 +4832,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         self.ep_total = 0
         self.ep_has_more = False
         self._ep_next_api_offset = 0
-        self.sort_mode = "timestamp"
+        if not self._is_category:
+            self.sort_mode = "timestamp"
         self._fetching = True
         self._fetch_target = "episodes"
         self._fetch_episodes_result = []
@@ -4670,7 +4846,10 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         except Exception:
             group_str = gname
             
-        title_text = self.source_name + b" | " + group_str
+        title_text = self.source_name
+        if not (gitems and gitems[0].get("single")):
+            # Der Titel eines Films steht schon in der Liste
+            title_text = title_text + b" | " + group_str
         self["title_label"].setText(title_text)
         
         self["status_label"].setText("Lade alle Folgen ...")
@@ -4691,7 +4870,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
     def _fetch_episodes_thread(self, gname, local_items):
         try:
             # UHD-Modus: pre-verifizierte Episoden direkt verwenden, kein MVW-Refetch
-            if self.force_uhd and local_items:
+            if local_items and (self.force_uhd or local_items[0].get("single")):
                 self._fetch_episodes_result = list(local_items)
                 self._fetch_error = None
                 self._fetching = False
@@ -4778,7 +4957,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             self._ep_next_api_offset = api_offset
 
             if not exact_items:
-                exact_items = list(local_items)
+                # Aus der A-Z-Liste kommen nur Namen ohne Stream
+                exact_items = [it for it in local_items if it.get("stream_url_hd") or it.get("stream_url_sd")]
 
             self._fetch_episodes_result = exact_items
             self._fetch_error = None
@@ -4815,7 +4995,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         if self.ep_total > 0 and (self.ep_has_more or self.ep_page > 0):
             self["status_label"].setText(_b("%d  \xc2\xb7  ~%d gesamt" % (len(self.cur_episodes), self.ep_total)))
         else:
-            self["status_label"].setText("%d Folgen" % len(self.cur_episodes))
+            self["status_label"].setText(self._with_filter("%d Folgen" % len(self.cur_episodes)))
         if self._ep_sort_mode == "title":
             _ep_sort_lbl = "A-Z lokal (1000)"
         elif self._ep_sort_mode == "title_all":
@@ -4963,8 +5143,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
 
     def _sync_dl_poll(self):
         pending = self.mode == MODE_EPISODES and bool(
-            _download_queue or (_active_downloader and _active_downloader._thread
-                                 and _active_downloader._thread.is_alive()))
+            _download_queue or _active_downloads)
         if pending:
             if not getattr(self, "_dl_poll_timer", None):
                 self._dl_poll_timer = eTimer()
@@ -5024,7 +5203,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         Sammel-Downloads (_do_bulk_download). target_dir wird nur bei
         Sammel-Downloads gesetzt (eigener Unterordner je Seite/Staffel)."""
         try:
-            if self.force_uhd:
+            if self.force_uhd or item.get("uhd"):
                 base = _episode_stream_url(item)
                 if not base:
                     callback("failed")
@@ -5042,7 +5221,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                     except Exception:
                         final = _u
                     def _do():
-                        state = _enqueue_download(_tl, final, _dt, _d, _dr, target_dir=_td, subtitle_url=_su)
+                        state = _enqueue_download(_tl, final, _dt, _d, _dr, target_dir=_td, subtitle_url=_su, website=_w)
                         _cb(state)
                     reactor.callFromThread(_do)
                 t = threading.Thread(target=_enqueue_uhd)
@@ -5060,7 +5239,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             dl_topic = item.get("group") or self.cur_group_name if self.cur_group_name.startswith(b">> Direkte Treffer") else self.cur_group_name
             sub_url = item.get("url_subtitle", b"")
 
-            state = _enqueue_download(_download_title(item["title"], item.get("season"), item.get("episode")), url, dl_topic, desc, dur, target_dir=target_dir, subtitle_url=sub_url)
+            state = _enqueue_download(_download_title(item["title"], item.get("season"), item.get("episode")), url, dl_topic, desc, dur, target_dir=target_dir, subtitle_url=sub_url, website=item.get("url_website") or b"")
             callback(state)
         except Exception:
             _log("_enqueue_single_episode Fehler: " + _fmt_exc())
@@ -5109,11 +5288,9 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
     def _cancel_pending_download(self, url):
         """Bricht einen bereits laufenden oder wartenden Download ab (per
         URL) - Gegenstueck zum Enqueue in on_download()."""
-        active_thread = _active_downloader._thread if _active_downloader else None
-        was_active = (_active_downloader is not None and _active_downloader.url == url
-                      and active_thread is not None and active_thread.is_alive())
+        was_active = _find_active_download(url)
         if was_active:
-            _cancel_current_download()
+            _cancel_current_download(was_active)
             self._show_toast("Download wird abgebrochen", added=False)
         elif _cancel_queued_download(url):
             self._show_toast("Aus Warteschlange entfernt", added=False)
@@ -5137,14 +5314,12 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
     def on_download_menu(self):
         """MENU in der Episodenansicht: Auswahlmenu fuer Sammel-Downloads
         (ganze Seite, oder eine auf der aktuellen Seite erkannte Staffel) und
-        TMDb-Infos. In der Gruppenansicht oeffnet MENU direkt die TMDb-Suche.
+        TMDb-Infos. Die Gruppenansicht hat ein eigenes Menue, siehe _on_group_menu.
         VTis Keymap bindet KEY_MENU mit "mr" (Make+Repeat) statt nur "m" wie
         bei OpenATV - bei laengerem Halten koennte das mehrfach feuern und
         mehrere Picker-Fenster stapeln, daher die Sperre unten."""
         if self.mode == MODE_GROUPS:
-            query = self._tmdb_group_query()
-            if query:
-                self._open_tmdb(query)
+            self._on_group_menu()
             return
         if not self.cur_episodes:
             return
@@ -5246,8 +5421,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                         final = (resolve_uhd_url_via_document_api(_web) if _web else None) or resolve_uhd_url(base)
                     except Exception:
                         final = base
-                    def _do(_tl=_title, _f=final, _dt=dl_topic, _d=desc, _dr=dur, _td=target_dir, _su=_sub):
-                        st = _enqueue_download(_tl, _f, _dt, _d, _dr, target_dir=_td, subtitle_url=_su)
+                    def _do(_tl=_title, _f=final, _dt=dl_topic, _d=desc, _dr=dur, _td=target_dir, _su=_sub, _w=_web):
+                        st = _enqueue_download(_tl, _f, _dt, _d, _dr, target_dir=_td, subtitle_url=_su, website=_w)
                         _one_done(st)
                     reactor.callFromThread(_do)
             t = threading.Thread(target=_bulk_uhd_worker)
@@ -5299,21 +5474,23 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                 if idx < len(self.cur_episodes):
                     item = self.cur_episodes[idx]
 
-                    if self.force_uhd:
+                    if self.force_uhd or item.get("uhd"):
                         base = _episode_stream_url(item)
                         if not base:
                             self["status_label"].setText(_b("Kein Stream verf\xc3\xbcgbar"))
                             return
+                        add_to_history(item, uhd=True)
                         _title = item["title"]
                         _sess  = self.session
                         _web   = item.get("url_website", b"")
-                        def _play_uhd(_u=base, _t=_title, _s=_sess, _w=_web):
+                        _ch    = item.get("channel") or b"ZDF"
+                        def _play_uhd(_u=base, _t=_title, _s=_sess, _w=_web, _c=_ch):
                             from twisted.internet import reactor
                             try:
                                 final = (resolve_uhd_url_via_document_api(_w) if _w else None) or resolve_uhd_url(_u)
                             except Exception:
                                 final = _u
-                            reactor.callFromThread(play_stream_async, _s, final, _t)
+                            reactor.callFromThread(play_stream_async, _s, final, _t, website=_w, channel=_c)
                         t = threading.Thread(target=_play_uhd)
                         t.daemon = True
                         t.start()
@@ -5330,9 +5507,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
 
                     sq = get_stream_quality()
                     if len(options) > 1 and sq == "ask":
-                        _title = item["title"]
                         self.session.openWithCallback(
-                            lambda url, t=_title: self.play_selected_quality(url, t),
+                            lambda url, it=item: self.play_selected_quality(url, it),
                             OeMediathekPickerScreen,
                             title="Qualit\xc3\xa4t w\xc3\xa4hlen:",
                             choices=options,
@@ -5340,17 +5516,19 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                     elif options:
                         url = (url_sd if (url_sd and url_sd != url_hd) else url_hd) if sq == "720p" else (url_hd if url_hd else url_sd)
                         _log("Starte direkt: " + str(item["title"]))
-                        play_stream_async(self.session, url, item["title"])
+                        add_to_history(item)
+                        play_stream_async(self.session, url, item["title"], website=item.get("url_website") or b"", channel=item.get("channel") or b"")
                     else:
                         self["status_label"].setText("Kein Stream gefunden!")
                         _log("Kein abspielbarer Stream fuer: " + str(item["title"]))
         except Exception:
             _log("on_ok Fehler: " + _fmt_exc())
 
-    def play_selected_quality(self, url, title):
+    def play_selected_quality(self, url, item):
         if url:
-            _log("Starte (Auswahl): " + str(title))
-            play_stream_async(self.session, url, title)
+            _log("Starte (Auswahl): " + str(item["title"]))
+            add_to_history(item)
+            play_stream_async(self.session, url, item["title"], website=item.get("url_website") or b"", channel=item.get("channel") or b"")
 
     def on_cancel(self):
         if self._ep_fav_sort_mode:
@@ -5375,7 +5553,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             self._show_groups()
             return
         if self.mode == MODE_EPISODES:
-            if self._fav_show_episodes:
+            if self._fav_show_episodes or self._is_history:
                 self.close()
                 return
             if self._sv_mode or self._sn_mode:
@@ -5413,6 +5591,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             return
         elif self.source_name == "Meine Favoriten":
             self._fav_toggle_sort_mode()
+        elif self._is_category:
+            self._open_filter()
         else:
             self.open_alpha_picker()
 
@@ -5696,7 +5876,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         self["hint_info"].setText(_b("INFO / EPG\nMarkieren"))
 
     def _update_ep_sort_hint(self):
-        if self.mode != MODE_EPISODES:
+        if self.mode != MODE_EPISODES or self._is_history:
             return
         if self.source_name == "Meine Favoriten" and self._fav_show_episodes:
             return
@@ -5780,18 +5960,18 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         try:
             if text:
                 if IS_FHD:
-                    self["hint_red"].instance.resize(eSize(350, 45))
-                    self["hint_red"].instance.move(ePoint(68, 965))
+                    self["hint_red"].instance.resize(scale_size(350, 45))
+                    self["hint_red"].instance.move(scale_point(68, 965))
                 else:
-                    self["hint_red"].instance.resize(eSize(233, 28))
-                    self["hint_red"].instance.move(ePoint(42, 636))
+                    self["hint_red"].instance.resize(scale_size(233, 28))
+                    self["hint_red"].instance.move(scale_point(42, 636))
             else:
                 if IS_FHD:
-                    self["hint_red"].instance.resize(eSize(350, 100))
-                    self["hint_red"].instance.move(ePoint(68, 960))
+                    self["hint_red"].instance.resize(scale_size(350, 100))
+                    self["hint_red"].instance.move(scale_point(68, 960))
                 else:
-                    self["hint_red"].instance.resize(eSize(233, 60))
-                    self["hint_red"].instance.move(ePoint(42, 634))
+                    self["hint_red"].instance.resize(scale_size(233, 60))
+                    self["hint_red"].instance.move(scale_point(42, 634))
         except Exception:
             pass
 
@@ -5799,7 +5979,31 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         return "MENU = Optionen" if _tmdb_opener() else "MENU = Sammel-Download"
 
     def _group_menu_hint(self):
-        return "MENU\nTMDb-Infos" if self._tmdb_group_query() else ""
+        if self._tmdb_group_query():
+            return "MENU = Optionen" if self._can_filter() else "MENU = TMDb-Infos"
+        return "MENU = Filter" if self._can_filter() else ""
+
+    def _on_group_menu(self):
+        """MENU in der Gruppenansicht: Filter und TMDb-Infos. Gibt es nur
+        eines davon, oeffnet es sich ohne Auswahl."""
+        # execing: unter VTi feuert MENU beim Halten mehrfach, siehe on_download_menu
+        if not self.execing or self._fetching:
+            return
+        query = self._tmdb_group_query()
+        if not self._can_filter():
+            if query:
+                self._open_tmdb(query)
+        elif not query:
+            self._open_filter()
+        else:
+            def _cb(choice):
+                if choice == "filter":
+                    self._open_filter()
+                elif choice == "tmdb":
+                    self._open_tmdb(query)
+
+            choices = [("Filter", "filter"), (_b("TMDb-Infos: ") + query, "tmdb")]
+            self.session.openWithCallback(_cb, OeMediathekPickerScreen, "Optionen", choices)
 
     def _tmdb_group_query(self):
         """TMDb-Suchbegriff der markierten Gruppe, leer wenn das TMDb-Plugin
@@ -5871,15 +6075,16 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             self["hint_red"].setText(_b("Download"))
             self._set_hint_menu(self._episode_menu_hint())
         elif self.source_name == "Meine Favoriten":
-            self._set_hint_menu("")
-            self["hint_info"].setText(_b(self._group_menu_hint()))
+            self._set_hint_menu(self._group_menu_hint())
             if self._fav_sort_mode:
                 self["hint_red"].setText(_b("Fertig"))
             else:
                 self["hint_red"].setText(_b("Sortieren"))
+        elif self._is_category:
+            self._set_hint_menu(self._group_menu_hint())
+            self["hint_red"].setText("Filter")
         else:
-            self._set_hint_menu("")
-            self["hint_info"].setText(_b(self._group_menu_hint()))
+            self._set_hint_menu(self._group_menu_hint())
             self["hint_red"].setText("ABC-Auswahl")
 
     def next_page(self):
@@ -5914,7 +6119,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
         if self._sv_mode or self._sn_mode:
             return
         self.page -= 1
-        self._groups_next_api_offset = self.page * (PAGE_SIZE * 5)
+        self._groups_next_api_offset = self._page_offsets.get(self.page, 0) if self.page else 0
         self._paged_total = 0
         self._paged_has_more = False
         self.all_items = []
@@ -5944,6 +6149,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
     # In der Episodenansicht nur "timestamp" (kein "az" — wuerde nur aktuelle Seite sortieren)
     _SORT_CYCLE_GROUPS   = ["timestamp", "az", "za"]
     _SORT_CYCLE_EPISODES = ["timestamp"]
+    _SORT_CYCLE_CATEGORY = ["timestamp", "az"]  # die Namen der Themen sagen nichts ueber die Kategorie
     _SORT_LABELS = {
         "timestamp": "Neueste zuerst",
         "az":        "A-Z",
@@ -5957,9 +6163,14 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
     def _current_sort_label(self):
         return OeMediathekScreen._SORT_LABELS.get(self.sort_mode, "Neueste zuerst")
 
+    def _sort_cycle(self):
+        if self.mode != MODE_GROUPS:
+            return self._SORT_CYCLE_EPISODES
+        return self._SORT_CYCLE_CATEGORY if self._is_category else self._SORT_CYCLE_GROUPS
+
     def _next_sort_hint(self):
         """Gibt das Label des naechsten Sortier-Modus zurueck (ohne Prefix)."""
-        cycle = self._SORT_CYCLE_GROUPS if self.mode == MODE_GROUPS else self._SORT_CYCLE_EPISODES
+        cycle = self._sort_cycle()
         if len(cycle) <= 1:
             return ""
         idx = cycle.index(self.sort_mode) if self.sort_mode in cycle else 0
@@ -5989,7 +6200,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                     self._fav_update_hints()
                     self._show_toast(_b("Reihenfolge zur\xc3\xbcckgesetzt"), added=True)
                 return
-            cycle = self._SORT_CYCLE_GROUPS if self.mode == MODE_GROUPS else self._SORT_CYCLE_EPISODES
+            cycle = self._sort_cycle()
             if len(cycle) <= 1:
                 return
             idx = cycle.index(self.sort_mode) if self.sort_mode in cycle else 0
@@ -6006,6 +6217,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
                         self._show_groups()
                     else:
                         self.page = 0
+                        self._groups_next_api_offset = 0
                         self.groups = []
                         self.groups_filtered = []
                         self._set_list([])
@@ -6036,7 +6248,9 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             _log("cycle_sort: " + _fmt_exc())
 
     def on_green(self):
-        if self._ep_fav_sort_mode or self._fav_sort_mode:
+        if self._is_history:
+            self._remove_history_entry()
+        elif self._ep_fav_sort_mode or self._fav_sort_mode:
             self.cycle_sort()
         elif self.source_name == "Meine Favoriten" and self.mode == MODE_GROUPS:
             # Die Favoriten-Gruppenliste ist lokal zusammengestellt, kein per
@@ -6072,7 +6286,7 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
             toggle_watched(url)
             is_direct_hits = self.cur_group_name.startswith(b">> Direkte Treffer")
             show_group = is_direct_hits or self.source_name == "Meine Favoriten"
-            self._list_items = [_episode_label(i["title"], i.get("group") if show_group else None, watched=is_watched(i.get("stream_url_hd") or i.get("stream_url_sd") or b""), season=i.get("season"), episode=i.get("episode"), channel_bytes=i.get("channel") if self._fav_show_episodes else None) for i in self.cur_episodes]
+            self._list_items = self._history_labels() if self._is_history else [_episode_label(i["title"], i.get("group") if show_group else None, watched=is_watched(i.get("stream_url_hd") or i.get("stream_url_sd") or b""), season=i.get("season"), episode=i.get("episode"), channel_bytes=i.get("channel") if self._fav_show_episodes else None) for i in self.cur_episodes]
             self._list_focus(idx)
             self._update_info_hint()
         except Exception:
@@ -6116,6 +6330,8 @@ class OeMediathekScreen(_LcdIconSummaryMixin, Screen):
     def on_yellow(self):
         if self.source_name == "Meine Favoriten" and not self._fav_sort_mode:
             self._fav_toggle_episode_view()
+        elif self._is_history:
+            self._clear_history()
         else:
             self.open_search()
 
@@ -6330,7 +6546,7 @@ class OeMediathekDirBrowser(_LcdIconSummaryMixin, _CustomListMixin, Screen):
             )
 
     def __init__(self, session, start_dir=None):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(self._make_skin())
         Screen.__init__(self, session)
         self._sb_x  = 1370 if IS_FHD else 915
         self._sb_y0 = 150 if IS_FHD else 100
@@ -6549,7 +6765,7 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
             )
 
     def __init__(self, session):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(self._make_skin())
         Screen.__init__(self, session)
         self._sb_x  = 1866 if IS_FHD else 1234
         self._sb_y0 = 150 if IS_FHD else 97
@@ -6855,35 +7071,52 @@ class OeMediathekSettingsScreen(_LcdIconSummaryMixin, Screen):
          "Einzel-Downloads in einem Unterordner mit dem Sendungsnamen speichern (Sammel-Downloads immer)."),
         ("Download-Qualit\xc3\xa4t:",      6, get_download_quality_label,
          "Feste Aufl\xc3\xb6sung f\xc3\xbcr Downloads, mit Fallback falls nicht verf\xc3\xbcgbar."),
+        ("Gleichzeitige Downloads:",       20, get_parallel_downloads_label,
+         "Anzahl der Downloads, die zur gleichen Zeit laufen. Weitere warten in der Warteschlange."),
         ("MP4 -> TS Konvertierung:",       1, get_auto_convert,
          "Heruntergeladene MP4-Dateien nach dem Download automatisch in TS umwandeln."),
         ("Untertitel bei Downloads:",       13, get_subtitle_mode_label,
          "Eingebettet (nur MP4) oder als separate .srt-Datei speichern, falls die Mediathek Untertitel mitliefert."),
         ("Zusatzinfos bei Downloads:",     9, get_download_extra_info_label,
          ".meta f\xc3\xbcllt die Enigma2-Filmliste, .txt lesen auch andere Mediaplayer."),
+        ("Bild bei Downloads:",            17, lambda: get_option("download_picture"),
+         "Bild der Sendung als .jpg neben dem Video speichern."),
         ("Abspielqualit\xc3\xa4t:",        7, get_stream_quality_label,
          "Aufl\xc3\xb6sung beim Starten eines Videos, oder ob vorher jedes Mal gefragt wird."),
+        ("Abspielposition merken:",        18, lambda: get_option("resume"),
+         "Beim n\xc3\xa4chsten Start einer Sendung dort weitermachen, wo sie beendet wurde."),
         ("exteplayer3 f\xc3\xbcr VOD-Streams:", 8, get_force_exteplayer,
          "Mediathek-Episoden \xc3\xbcber exteplayer3 statt den internen Player abspielen."),
         ("ServiceApp f\xc3\xbcr Live-Streams konfigurieren:", 4, get_serviceapp_autoconfigure,
          "ServiceApp automatisch f\xc3\xbcr synchrone Live-Stream-Wiedergabe einrichten."),
+        ("Filter f\xc3\xbcr Fassungen, Trailer, Sprache:", 19, is_filter_active,
+         "H\xc3\xb6rfassungen, Geb\xc3\xa4rdensprache, Trailer, Sprache. In den Listen auch mit MENU, gilt nicht f\xc3\xbcr Favoriten und ZDF UHD."),
         ("Live TV im Hintergrund:",        10, get_live_tv_background,
          "Bei AUS wird der laufende Sender beim \xc3\x96ffnen angehalten und beim Verlassen wiederhergestellt."),
         ("Seite wechseln mit Links/Rechts:", 3, get_tile_wrap_lr,
          "Mit Links/Rechts im Hauptmen\xc3\xbc zwischen den Seiten bl\xc3\xa4ttern."),
         ("Icon auf Frontdisplay:",         12, get_lcd_icon_mode_label,
          "Aus, Immer (auch bei Wiedergabe) oder Nur im Plugin-Men\xc3\xbc (nicht bei Wiedergabe)."),
+        ("MiniTV in den Listen:",          15, lambda: get_option("mini_tv"),
+         "Laufender Sender klein neben den Listen. Braucht 'Live TV im Hintergrund'."),
+        ("Bilder in den Listen:",          16, lambda: get_option("list_pictures"),
+         "Bild der ausgew\xc3\xa4hlten Sendung neben der Liste anzeigen."),
+        ("Bild f\xc3\xbcr LCD4linux:",   14, get_cover_enabled,
+         "Bild der ausgew\xc3\xa4hlten oder laufenden Sendung als /tmp/cover/bild.jpg speichern, bei Live-Streams das Senderlogo."),
         ("Reihenfolge zur\xc3\xbccksetzen", 2, None,
          "Sortierreihenfolge der Kacheln im Hauptmen\xc3\xbc auf Standard zur\xc3\xbccksetzen."),
         ("Debug-Logging:",                5, get_debug_logging,
          "Ausf\xc3\xbchrliches Log unter /tmp/OeMediathek/oemediathek.log f\xc3\xbcr die Fehlersuche schreiben."),
     ]
 
+    # Einfache An/Aus-Einstellungen: action_id -> Name fuer toggle_option()
+    _OPTIONS = {15: "mini_tv", 16: "list_pictures", 17: "download_picture", 18: "resume"}
+
     # Layout-Konstanten je Auflösung: (x, y_first_row, row_h, font_title, font_row, font_hint, w, h, status_w)
     if IS_FHD:
-        _L = (40, 115, 56, 42, 34, 28, 800, 516, 120)
+        _L = (40, 90, 39, 42, 30, 26, 840, 516, 140)
     else:
-        _L = (27,  76, 37, 28, 22, 19, 534, 344,  80)
+        _L = (27,  60, 26, 28, 20, 17, 560, 344,  93)
 
     @classmethod
     def _make_skin(cls):
@@ -6928,7 +7161,7 @@ class OeMediathekSettingsScreen(_LcdIconSummaryMixin, Screen):
         )
 
     def __init__(self, session):
-        self.skin = self._make_skin()
+        self.skin = scale_skin(self._make_skin())
         Screen.__init__(self, session)
         self._sel = 0
 
@@ -7015,6 +7248,16 @@ class OeMediathekSettingsScreen(_LcdIconSummaryMixin, Screen):
             self._select_lcd_icon_mode()
         elif action_id == 13:
             self._select_subtitle_mode()
+        elif action_id == 14:
+            set_cover_enabled(not get_cover_enabled())
+            self._refresh()
+        elif action_id == 19:
+            _open_filter(self.session, self._refresh)
+        elif action_id == 20:
+            self._select_parallel_downloads()
+        elif action_id in self._OPTIONS:
+            toggle_option(self._OPTIONS[action_id])
+            self._refresh()
         elif action_id == 2:
             self._reset_order()
 
@@ -7043,6 +7286,26 @@ class OeMediathekSettingsScreen(_LcdIconSummaryMixin, Screen):
 
     def _toggle_convert(self):
         set_auto_convert(not get_auto_convert())
+        self._refresh()
+
+    def _select_parallel_downloads(self):
+        choices = [
+            (_b("1 (nacheinander)"), 1),
+            (_b("2"), 2),
+            (_b("3"), 3),
+        ]
+        self.session.openWithCallback(
+            self._parallel_downloads_chosen,
+            OeMediathekPickerScreen,
+            title="Gleichzeitige Downloads:",
+            choices=choices,
+        )
+
+    def _parallel_downloads_chosen(self, value):
+        if value is not None:
+            set_parallel_downloads(value)
+            if _download_queue:
+                _queue_next()
         self._refresh()
 
     def _select_download_quality(self):

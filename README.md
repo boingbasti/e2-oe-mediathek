@@ -6,7 +6,9 @@ Jeder Sender hat eine eigene Mediathek-Ansicht. Über „Alle Mediatheken" sind 
 
 Verfügbare Sender: ARD, ZDF, Arte, 3sat, NDR, WDR, BR, MDR, HR, SWR, RBB, SR, ZDFinfo, ZDFneo, KiKA, Phoenix, Radio Bremen, funk, ARD alpha, ONE, tagesschau24, DW, ORF, SRF
 
-Zusätzlich gibt es drei weitere Kacheln:
+Zusätzlich gibt es weitere Kacheln:
+- **Filme, Serien, Dokus:** Inhalte aus allen deutschen öffentlich-rechtlichen Mediatheken, nach Art sortiert
+- **Zuletzt abgespielt:** Die zuletzt gestarteten Sendungen; einzelne Einträge lassen sich per Grün entfernen, die ganze Liste per Gelb leeren
 - **Live-Streams:** Direktlinks zu den Sender-Livestreams (20 Sender, gruppiert mit regionalen und internationalen Varianten)
 - **Live-Events:** Event-Streams der öffentlich-rechtlichen Sender für Sport und Konzerte (ARD, ZDF, NDR, WDR, HR, MDR, BR, SWR, RBB, Radio Bremen, ORF, Arte Concert) mit Live-Status-Anzeige
 - **ZDF UHD:** 4K- und 1080p-HDR-Inhalte des ZDF, gefiltert und direkt aufgelistet, immer in höchster verfügbarer Qualität (erfordert eine ARM-Box mit HEVC-Unterstützung, z.B. VU+ Uno 4K)
@@ -77,11 +79,11 @@ Zusätzlich gibt es drei weitere Kacheln:
 | Taste | Funktion |
 |-------|----------|
 | OK | Gruppe öffnen / Folge abspielen |
-| Rot | ABC-Auswahl (Gruppenansicht) / Download (Episodenansicht) |
+| Rot | ABC-Auswahl (Gruppenansicht), bei Filme/Serien/Dokus der Filter / Download (Episodenansicht) |
 | Grün | Sortierung wechseln (Neueste zuerst / A-Z / Z-A) |
 | Gelb | Suche (Suchverlauf / Bildschirmtastatur) |
 | Blau | Favoriten (Gruppenansicht) / Folge als Favorit speichern (Episodenansicht) |
-| MENU | TMDb-Infos zur Sendung (Gruppenansicht) / Optionen: Sammel-Download der aktuellen Seite, einer erkannten Staffel oder markierter Folgen sowie TMDb-Infos (Episodenansicht); TMDb-Infos nur mit installiertem TMDb-Plugin |
+| MENU | Filter für Fassungen, Trailer und Sprache sowie TMDb-Infos zur Sendung (Gruppenansicht) / Optionen: Sammel-Download der aktuellen Seite, einer erkannten Staffel oder markierter Folgen sowie TMDb-Infos (Episodenansicht); TMDb-Infos nur mit installiertem TMDb-Plugin |
 | EXIT | Zurück / Filter aufheben (Sendung verpasst? / Demnächst) |
 | CH+ / CH- | Nächste/vorherige 100 Einträge von der API nachladen |
 | Links / Rechts | Innerhalb der aktuell geladenen Liste bildschirmweise weiterspringen |
@@ -99,6 +101,11 @@ Zusätzlich gibt es drei weitere Kacheln:
 
 - **Sendung verpasst?:** Erster Eintrag in jeder Mediathek — zeigt alle Sendungen eines wählbaren Tages (bis zu 8 Tage zurück) direkt als Liste, ohne Zwischenordner; Datumsauswahl zeigt Anzahl verfügbarer Einträge pro Tag; Sortierung per Grün zwischen Uhrzeit und A-Z umschaltbar
 - **Demnächst:** Zweiter Eintrag in jeder Mediathek — zeigt geplante Sendungen der nächsten 7 Tage direkt als Liste, ohne Zwischenordner; Datumsauswahl zeigt Anzahl verfügbarer Einträge pro Tag; Sortierung per Grün zwischen Uhrzeit und A-Z umschaltbar
+- **Filter:** Per MENU in den Listen oder in den Einstellungen; Fassungen (nur normale / alle / nur Hörfassungen / nur Gebärdensprache), Trailer ein- oder ausblenden, Sprache. Standard: nur normale Fassungen, ohne Trailer. Ein geänderter Filter steht in der Kopfzeile der Liste; er gilt nicht für Favoriten und ZDF UHD
+- **Bilder in den Listen:** Zeigt neben der Liste das Bild der ausgewählten Sendung (abschaltbar)
+- **MiniTV in den Listen:** Zeigt den laufenden Sender klein neben den Listen (optional, braucht „Live TV im Hintergrund")
+- **Bild für LCD4linux:** Speichert das Bild der ausgewählten oder laufenden Sendung als `/tmp/cover/bild.jpg`, bei Live-Streams das Senderlogo; die Datei wird beim Beenden entfernt (abschaltbar)
+- **Abspielposition merken:** Macht beim nächsten Start einer Sendung dort weiter, wo sie beendet wurde (optional)
 - **Sortiermodus (Hauptmenü):** Kacheln per OK greifen und ablegen; Reihenfolge wird gespeichert und überlebt Neustarts; EXIT bricht ab ohne zu speichern
 - **Favoriten sortieren:** In der Favoritenliste per Rot in den Sortiermodus wechseln, Einträge per OK greifen und mit Pfeiltasten verschieben, Grün setzt die Reihenfolge zurück, EXIT bricht ab
 - **HD/SD-Auswahl:** Wenn ein Beitrag in HD und SD verfügbar ist, wird vor dem Abspielen gefragt
@@ -106,10 +113,10 @@ Zusätzlich gibt es drei weitere Kacheln:
 - **Untertitel bei Downloads:** Bietet die Mediathek zur Sendung Untertitel an, lassen sich diese per Einstellung wahlweise direkt in die MP4-Datei einbetten oder als separate SRT-Datei daneben speichern, die sich auch mit anderen Programmen nutzen lässt; bei TS-Downloads liegt die SRT-Datei ebenfalls bei. Lässt sich das Einbetten auf einer Box nicht durchführen (abhängig vom installierten ffmpeg), wird automatisch stattdessen die separate SRT-Datei erzeugt.
 - **Beschreibungstext:** Lange Sendungsbeschreibungen im rechten Infobereich der Episodenliste werden automatisch durchgescrollt, sodass auch längere Texte vollständig lesbar sind
 - **Sammel-Download:** Per MENU-Taste lässt sich in der Episodenliste die komplette aktuell geladene Ansicht, eine erkannte Staffel oder nur die zuvor markierten Folgen gesammelt in die Download-Warteschlange stellen; die Folgen landen dabei automatisch in einem eigenen, nach der Sendung benannten Unterordner und werden vor dem Einreihen nach Staffel und Folge sortiert
-- **TMDb-Infos:** Ist das separate TMDb-Plugin installiert (VTi: IPK aus dem Forum, OpenATV: `enigma2-plugin-extensions-tmdb` aus dem Feed), öffnet die MENU-Taste dessen Suche mit Cover, Beschreibung und Bewertung zur ausgewählten Sendung oder zum Film. Einzelne Folgentitel kennt die TMDb-Suche nicht, bei Serien wird deshalb nach der Sendung gesucht. Ohne das TMDb-Plugin erscheint der Eintrag nicht.
-- **Download-Warteschlange:** Mehrere Downloads können nacheinander gestartet werden und laufen automatisch der Reihe nach ab; schlägt ein Download durch einen vorübergehenden Fehler fehl, wird er automatisch mit steigender Wartezeit erneut versucht
-- **Download-Manager:** Zeigt laufenden Download mit Fortschritt, Geschwindigkeit und allen wartenden Downloads inkl. Einzel- und Gesamtgröße; Abbrechen einzeln oder gesamt möglich, ein wartender automatischer Neuversuch lässt sich auch vorzeitig starten
-- **Einstellungen:** Speicherort für Downloads, Unterordner pro Sendung für Einzel-Downloads (optional, Sammel-Downloads legen immer einen an), Download-Qualität (1080p / 720p), MP4→TS Konvertierung per ffmpeg, Untertitel bei Downloads (Aus / Eingebettet / Separate Datei), Zusatzinfos bei Downloads (.meta / .txt / Beide), Abspielqualität (Immer fragen / 1080p / 720p), exteplayer3 für VOD-Streams (Mediathek-Episoden über exteplayer3 statt dem internen Player abspielen), ServiceApp für Live-Streams konfigurieren (A/V-Sync-Optimierung, standardmäßig aktiv), Live TV im Hintergrund (ein/aus), Navigation Links/Rechts im Hauptmenü (Seitenwechsel oder Zeilenende), Icon auf Frontdisplay (Aus / Immer / Nur im Plugin), Kachel-Reihenfolge zurücksetzen und Debug-Logging aktivieren
+- **TMDb-Infos:** Ist das separate TMDb-Plugin installiert (VTi: IPK aus dem Forum, OpenATV: `enigma2-plugin-extensions-tmdb` aus dem Feed), lässt sich per MENU-Taste dessen Suche zur ausgewählten Sendung oder zum Film öffnen, mit Cover, Beschreibung und Bewertung. Einzelne Folgentitel kennt die TMDb-Suche nicht, bei Serien wird deshalb nach der Sendung gesucht. Ohne das TMDb-Plugin erscheint der Eintrag nicht.
+- **Download-Warteschlange:** Mehrere Downloads können nacheinander gestartet werden und laufen automatisch der Reihe nach ab, per Einstellung auch mehrere gleichzeitig; schlägt ein Download durch einen vorübergehenden Fehler fehl, wird er automatisch mit steigender Wartezeit erneut versucht
+- **Download-Manager:** Zeigt die laufenden Downloads mit Fortschritt, Geschwindigkeit und allen wartenden Downloads inkl. Einzel- und Gesamtgröße; Abbrechen einzeln oder gesamt möglich, ein wartender automatischer Neuversuch lässt sich auch vorzeitig starten
+- **Einstellungen:** Speicherort für Downloads, Unterordner pro Sendung für Einzel-Downloads (optional, Sammel-Downloads legen immer einen an), Download-Qualität (1080p / 720p), MP4→TS Konvertierung per ffmpeg, Untertitel bei Downloads (Aus / Eingebettet / Separate Datei), Zusatzinfos bei Downloads (.meta / .txt / Beide), Bild der Sendung als .jpg neben dem Download, Anzahl gleichzeitiger Downloads, Abspielqualität (Immer fragen / 1080p / 720p), exteplayer3 für VOD-Streams (Mediathek-Episoden über exteplayer3 statt dem internen Player abspielen), ServiceApp für Live-Streams konfigurieren (A/V-Sync-Optimierung, standardmäßig aktiv), Live TV im Hintergrund (ein/aus), Navigation Links/Rechts im Hauptmenü (Seitenwechsel oder Zeilenende), Icon auf Frontdisplay (Aus / Immer / Nur im Plugin), Kachel-Reihenfolge zurücksetzen und Debug-Logging aktivieren
 - **Favoriten:** Sendungsgruppen und einzelne Folgen können als Favoriten gespeichert werden; in der Favoritenansicht kann zwischen Gruppen- und Folgenansicht gewechselt werden; einzelne favorisierte Folgen lassen sich direkt per Rot herunterladen, die Sortierfunktion liegt dort auf Grün
 - **Scrollbalken und Seitenanzeige:** Alle Listen zeigen einen Scrollbalken am rechten Rand, der die aktuelle Position anzeigt; im Hauptmenü zeigen kleine Punkte unter den Kacheln zusätzlich die aktuelle Seite an
 - **Markierung:** Einzelne Folgen können markiert werden (INFO/EPG-Taste); markierte Folgen werden in der Liste mit einem Bookmark-Icon hervorgehoben
@@ -126,7 +133,7 @@ Zusätzlich gibt es drei weitere Kacheln:
 
 - Enigma2-Receiver mit **Python 2** (getestet auf VU+ Uno 4K SE mit VTi 15.0.04) — bleibt die primär getestete Hauptversion. Seit v1.9.3 gibt es zusätzlich eine **Python-3-Variante** (z.B. für OpenATV), siehe [Installation](#installation).
 - Internetverbindung
-- Skin mit OSD-Auflösung 1920×1080 (FHD) oder 1280×720 (HD) – wird automatisch erkannt
+- Skin mit OSD-Auflösung 1920×1080 (FHD) oder 1280×720 (HD) – wird automatisch erkannt; 2560×1440 (WQHD) wird auf Images unterstützt, die Skins selbst skalieren (z.B. OpenATV)
 
 ### Für ORF-Streams
 
