@@ -337,10 +337,6 @@ LIVE_STREAM_GROUPS = [
         ("Das Erste (DE)",            "http://daserste-live.ard-mcdn.de/daserste/live/hls/de/master.m3u8"),
         ("Das Erste (International)", "http://daserste-live.ard-mcdn.de/daserste/live/hls/int/master.m3u8"),
     ]),
-    ("ARD alpha", [
-        ("ARD alpha (DE)",            "http://mcdn.br.de/br/fs/ard_alpha/hls/de/master.m3u8"),
-        ("ARD alpha (International)", "http://mcdn.br.de/br/fs/ard_alpha/hls/int/master.m3u8"),
-    ]),
     ("Arte", [
         ("Arte (Deutsch)",            "https://arteliveext.akamaized.net/hls/live/2030993/artelive_de/index.m3u8"),
         ("Arte (Fran\xc3\xa7ais)",   "https://artesimulcast.akamaized.net/hls/live/2031003/artelive_fr/index.m3u8"),
@@ -357,6 +353,9 @@ LIVE_STREAM_GROUPS = [
     ("HR", [
         ("HR",                        "http://hr-live.ard-mcdn.de/hr/live/hls/de/master.m3u8"),
     ]),
+    ("info", [
+        ("info",                      "https://zdf-hls-17.akamaized.net/hls/live/2016500/de/high/master.m3u8"),
+    ]),
     ("KiKA", [
         ("KiKA",                      "http://kika-live.ard-mcdn.de/kika/live/hls/de/master.m3u8"),
     ]),
@@ -372,8 +371,8 @@ LIVE_STREAM_GROUPS = [
         ("NDR Mecklenburg-Vorpommern","http://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_mv/master.m3u8"),
         ("NDR Schleswig-Holstein",    "http://mcdn.ndr.de/ndr/hls/ndr_fs/ndr_sh/master.m3u8"),
     ]),
-    ("ONE", [
-        ("ONE",                       "http://mcdn-one.ard.de/ardone/hls/master.m3u8"),
+    ("neo", [
+        ("neo",                       "https://zdf-hls-16.akamaized.net/hls/live/2016499/de/high/master.m3u8"),
     ]),
     # ORF III ist laut offizieller ORF-API (is_drm_protected=false) unverschluesselt,
     # anders als ORF1/ORF2/ORF Sport+/ORF Kids (DRM). Funktioniert nur mit AT-IP (Geoblock).
@@ -415,15 +414,6 @@ LIVE_STREAM_GROUPS = [
     ]),
     ("ZDF", [
         ("ZDF",                       "https://zdf-hls-15.akamaized.net/hls/live/2016498/de/high/master.m3u8"),
-    ]),
-    ("ZDFinfo", [
-        ("ZDFinfo",                   "https://zdf-hls-17.akamaized.net/hls/live/2016500/de/high/master.m3u8"),
-    ]),
-    ("ZDFneo", [
-        ("ZDFneo",                    "https://zdf-hls-16.akamaized.net/hls/live/2016499/de/high/master.m3u8"),
-    ]),
-    ("tagesschau24", [
-        ("tagesschau24",              "http://tagesschau-live.ard-mcdn.de/tagesschau/live/hls/de/master.m3u8"),
     ]),
 ]
 

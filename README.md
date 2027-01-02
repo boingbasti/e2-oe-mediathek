@@ -7,7 +7,7 @@ Jeder Sender hat eine eigene Mediathek-Ansicht. Über „Alle Mediatheken" sind 
 Verfügbare Sender: ARD, ZDF, Arte, 3sat, NDR, WDR, BR, MDR, HR, SWR, RBB, SR, ZDFinfo, ZDFneo, KiKA, Phoenix, Radio Bremen, funk, ARD alpha, ONE, tagesschau24, DW, ORF, SRF
 
 Zusätzlich gibt es drei weitere Kacheln:
-- **Live-Streams:** Direktlinks zu den Sender-Livestreams (23 Sender, gruppiert mit regionalen und internationalen Varianten)
+- **Live-Streams:** Direktlinks zu den Sender-Livestreams (20 Sender, gruppiert mit regionalen und internationalen Varianten)
 - **Live-Events:** Event-Streams der öffentlich-rechtlichen Sender für Sport und Konzerte (ARD, ZDF, NDR, WDR, HR, MDR, BR, SWR, RBB, Radio Bremen, ORF, Arte Concert) mit Live-Status-Anzeige
 - **ZDF UHD:** 4K- und 1080p-HDR-Inhalte des ZDF, gefiltert und direkt aufgelistet, immer in höchster verfügbarer Qualität (erfordert eine ARM-Box mit HEVC-Unterstützung, z.B. VU+ Uno 4K)
 
