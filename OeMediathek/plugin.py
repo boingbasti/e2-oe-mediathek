@@ -79,6 +79,7 @@ from mediathek import (
     get_zdf_uhd_static_topics,
     get_zdf_uhd_static_episodes,
     get_zdf_uhd_topic_quality,
+    sort_zdf_uhd_shows_by_date,
     get_zdf_uhd_no_hdr_topics,
     get_zdf_uhd_static_count,
     refresh_uhd_static,
@@ -6574,7 +6575,7 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
         self["title_label"]  = Label(_b("ZDF UHD"))
         self["status_label"] = Label(_b("Lade..."))
         self["hint_red"]     = Label(_b("Aktualisieren"))
-        self["hint_green"]   = Label(_b("A-Z"))
+        self["hint_green"]   = Label(_b("Datum > A-Z"))
         self["hint_blue"]    = Label(_b("Favorit"))
         self["hint_menu"]    = Label(_b("MENU = TMDb-Infos" if _tmdb_opener() else ""))
         self["hint_page"]    = Label(_b(""))
@@ -6622,6 +6623,7 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
             for topic in get_zdf_uhd_static_topics():
                 if topic not in dyn_titles:
                     shows.append({"title": topic, "static": True})
+            shows = sort_zdf_uhd_shows_by_date(shows)
         except Exception:
             pass
         from twisted.internet import reactor
@@ -6643,7 +6645,7 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
         self._shows      = shows
         self._shows_orig = list(shows)
         self._sort_az    = False
-        self["hint_green"].setText(_b("A-Z"))
+        self["hint_green"].setText(_b("Datum > A-Z"))
         if err:
             self["status_label"].setText(_b("Fehler beim Laden"))
             _log("ZDF UHD Ladefehler: " + str(err))
@@ -6803,10 +6805,10 @@ class OeMediathekZdfUhdScreen(_LcdIconSummaryMixin, _CustomListMixin, Screen):
         self._sort_az = not self._sort_az
         if self._sort_az:
             self._shows = sorted(self._shows_orig, key=lambda s: s.get("title", "").lower())
-            self["hint_green"].setText(_b("Original"))
+            self["hint_green"].setText(_b("A-Z > Datum"))
         else:
             self._shows = list(self._shows_orig)
-            self["hint_green"].setText(_b("A-Z"))
+            self["hint_green"].setText(_b("Datum > A-Z"))
         self._set_list([self._show_label(s) for s in self._shows])
         self._update_hint_page()
         self._update_dots()

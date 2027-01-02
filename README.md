@@ -61,7 +61,7 @@ Zusätzlich gibt es drei weitere Kacheln:
 |-------|----------|
 | OK | Sendung öffnen |
 | Rot | Liste aktualisieren |
-| Grün | Sortierung wechseln: A-Z / Eigene |
+| Grün | Sortierung wechseln: Datum (neueste Folge zuerst) / A-Z |
 | Blau | Favorit |
 | MENU | TMDb-Infos zur Sendung (nur mit installiertem TMDb-Plugin) |
 | EXIT | Zurück |

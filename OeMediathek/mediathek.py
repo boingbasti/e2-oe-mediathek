@@ -1053,6 +1053,24 @@ def get_zdf_uhd_topic_quality(topic):
     return ""
 
 
+def sort_zdf_uhd_shows_by_date(shows):
+    """Sortiert die UHD-Sendungsliste nach dem Sendedatum der jeweils neuesten
+    Folge, neueste zuerst. Die ZDF-Kollektion liefert kein Datum, es steckt
+    aber in der Stream-URL (".../26/11/261108_1625_..."). Sendungen, die noch
+    nicht in der statischen Liste stehen, sind neu und kommen nach oben."""
+    newest = {}
+    for entry in _load_uhd_static()["episodes"]:
+        m = _re.search(r"/\d\d/\d\d/(\d{6})_", entry.get("uhd_url") or "")
+        if m:
+            topic = entry.get("topic", "")
+            newest[topic] = max(newest.get(topic, 0), int(m.group(1)))
+
+    def _key(show):
+        topic = _match_static_topic(show.get("title", ""))
+        return newest.get(topic, 0) if topic else 999999
+    return sorted(shows, key=_key, reverse=True)
+
+
 def get_zdf_uhd_static_episodes(topic, search_term=None):
     """Gibt Episoden für ein Topic aus der statischen Liste im mediathek.py-internen Format zurück."""
     results = []
