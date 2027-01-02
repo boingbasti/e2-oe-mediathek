@@ -967,7 +967,15 @@ def get_zdf_uhd_topic_episodes(topic, offset=0, size=100, search_term=None, min_
 
 _UHD_STATIC_DATA = None
 _UHD_STATIC_PATH = os.path.join(os.path.dirname(__file__), "zdf_uhd_static.json")
-_UHD_EXTRA_THEMEN = ["Die Bergretter"]
+# UHD-Serien, die in der UHD-Kollektion des ZDF fehlen (Suche ueber MVW + HEAD-Check)
+_UHD_EXTRA_THEMEN = [
+    "Die Bergretter",
+    "Der Bergdoktor",
+    "Das Traumschiff",
+    "Dr. Nice",
+    "Iris - Die Wahrheit",
+    "Megacitys",
+]
 
 
 def _load_uhd_static():
